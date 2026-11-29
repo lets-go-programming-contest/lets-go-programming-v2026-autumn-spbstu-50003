@@ -25,24 +25,19 @@ var (
 
 const dirPermissions = 0o755
 
-type rawValute struct {
-	NumCode  string `xml:"NumCode"`
-	CharCode string `xml:"CharCode"`
-	Value    string `xml:"Value"`
+type Valute struct {
+	NumCode  int     `xml:"NumCode" json:"num_code"`
+	CharCode string  `xml:"CharCode" json:"char_code"`
+	Value    float64 `xml:"-" json:"value"`
+	RawValue string  `xml:"Value" json:"-"`
 }
 
 type xmlDocument struct {
-	XMLName xml.Name    `xml:"ValCurs"`
-	Items   []rawValute `xml:"Valute"`
+	XMLName xml.Name `xml:"ValCurs"`
+	Items   []Valute `xml:"Valute"`
 }
 
-type Record struct {
-	NumCode  int     `json:"num_code"`
-	CharCode string  `json:"char_code"`
-	Value    float64 `json:"value"`
-}
-
-func ProcessXML(path string) ([]Record, error) {
+func ProcessXML(path string) ([]Valute, error) {
 	fileData, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read file: %w", err)
@@ -61,22 +56,31 @@ func ProcessXML(path string) ([]Record, error) {
 		return nil, err
 	}
 
-	records := make([]Record, 0, len(doc.Items))
+	items := make([]Valute, 0, len(doc.Items))
 
 	for i, item := range doc.Items {
-		rec, err := convertItem(item)
+		item.CharCode = strings.TrimSpace(item.CharCode)
+
+		normalized := strings.ReplaceAll(strings.TrimSpace(item.RawValue), ",", ".")
+
+		val, err := strconv.ParseFloat(normalized, 64)
 		if err != nil {
-			return nil, fmt.Errorf("error at element %d: %w", i+1, err)
+			return nil, fmt.Errorf("error at element %d: %w %q: %w", i+1, ErrInvalidRate, item.RawValue, err)
 		}
 
-		records = append(records, rec)
+		if math.IsNaN(val) || math.IsInf(val, 0) {
+			return nil, fmt.Errorf("error at element %d: %w %q", i+1, ErrInvalidRate, item.RawValue)
+		}
+
+		item.Value = val
+		items = append(items, item)
 	}
 
-	sort.SliceStable(records, func(i, j int) bool {
-		return records[i].Value > records[j].Value
+	sort.SliceStable(items, func(i, j int) bool {
+		return items[i].Value > items[j].Value
 	})
 
-	return records, nil
+	return items, nil
 }
 
 func ensureNoExtraData(dec *xml.Decoder) error {
@@ -103,36 +107,7 @@ func ensureNoExtraData(dec *xml.Decoder) error {
 	}
 }
 
-func convertItem(raw rawValute) (Record, error) {
-	codeStr := strings.TrimSpace(raw.NumCode)
-	if codeStr == "" {
-		codeStr = "0"
-	}
-
-	code, err := strconv.Atoi(codeStr)
-	if err != nil {
-		return Record{}, fmt.Errorf("invalid NumCode %q: %w", raw.NumCode, err)
-	}
-
-	charCode := strings.TrimSpace(raw.CharCode)
-
-	valFloat, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(raw.Value), ",", "."), 64)
-	if err != nil {
-		return Record{}, fmt.Errorf("%w %q: %w", ErrInvalidRate, raw.Value, err)
-	}
-
-	if math.IsNaN(valFloat) || math.IsInf(valFloat, 0) {
-		return Record{}, fmt.Errorf("%w %q", ErrInvalidRate, raw.Value)
-	}
-
-	return Record{
-		NumCode:  code,
-		CharCode: charCode,
-		Value:    valFloat,
-	}, nil
-}
-
-func SaveJSON(path string, records []Record) error {
+func SaveJSON(path string, records []Valute) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, dirPermissions); err != nil {
 		return fmt.Errorf("failed to create directory %s: %w", dir, err)

@@ -8,8 +8,10 @@ import (
 	"github.com/lets-go-programming-contest/lets-go-programming-v2026-autumn-spbstu-50003/gleb.rtischev/task-3/internal/valutes"
 )
 
+const defaultConfigPath = "config.yaml"
+
 func main() {
-	cfgPath := flag.String("config", "", "")
+	cfgPath := flag.String("config", defaultConfigPath, "path to config file")
 	flag.Parse()
 
 	cfg, err := config.Load(*cfgPath)

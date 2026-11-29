@@ -26,10 +26,10 @@ var (
 const dirPermissions = 0o755
 
 type Valute struct {
-	NumCode  int     `xml:"NumCode" json:"num_code"`
-	CharCode string  `xml:"CharCode" json:"char_code"`
-	Value    float64 `xml:"-" json:"value"`
-	RawValue string  `xml:"Value" json:"-"`
+	NumCode  int     `json:"num_code"  xml:"NumCode"`
+	CharCode string  `json:"char_code" xml:"CharCode"`
+	Value    float64 `json:"value"     xml:"-"`
+	RawValue string  `json:"-"         xml:"Value"`
 }
 
 type xmlDocument struct {
@@ -58,18 +58,18 @@ func ProcessXML(path string) ([]Valute, error) {
 
 	items := make([]Valute, 0, len(doc.Items))
 
-	for i, item := range doc.Items {
+	for idx, item := range doc.Items {
 		item.CharCode = strings.TrimSpace(item.CharCode)
 
 		normalized := strings.ReplaceAll(strings.TrimSpace(item.RawValue), ",", ".")
 
 		val, err := strconv.ParseFloat(normalized, 64)
 		if err != nil {
-			return nil, fmt.Errorf("error at element %d: %w %q: %w", i+1, ErrInvalidRate, item.RawValue, err)
+			return nil, fmt.Errorf("error at element %d: %w %q: %w", idx+1, ErrInvalidRate, item.RawValue, err)
 		}
 
 		if math.IsNaN(val) || math.IsInf(val, 0) {
-			return nil, fmt.Errorf("error at element %d: %w %q", i+1, ErrInvalidRate, item.RawValue)
+			return nil, fmt.Errorf("error at element %d: %w %q", idx+1, ErrInvalidRate, item.RawValue)
 		}
 
 		item.Value = val

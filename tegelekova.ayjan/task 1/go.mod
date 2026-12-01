@@ -1,3 +1,4 @@
-module github.com/ayjteg/task-1
+module github.com/ajdzantegelekova19-png/task-1
 
-go 1.22S
+
+go 1.22

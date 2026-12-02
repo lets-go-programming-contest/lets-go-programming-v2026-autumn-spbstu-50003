@@ -19,16 +19,34 @@ const dirPerm = 0o755
 
 var ErrInvalidXML = errors.New("invalid xml signature or empty ValCurs")
 
+type Rate float64
+
+func (r *Rate) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	var raw string
+	if err := d.DecodeElement(&raw, &start); err != nil {
+		return fmt.Errorf("decode xml element: %w", err)
+	}
+
+	normalized := strings.ReplaceAll(strings.TrimSpace(raw), ",", ".")
+	val, err := strconv.ParseFloat(normalized, 64)
+	if err != nil {
+		return fmt.Errorf("parse rate %q: %w", raw, err)
+	}
+
+	*r = Rate(val)
+
+	return nil
+}
+
 type ValCurs struct {
 	XMLName xml.Name `json:"-" xml:"ValCurs"`
 	Valutes []Valute `json:"-" xml:"Valute"`
 }
 
 type Valute struct {
-	NumCode  int     `json:"num_code"  xml:"NumCode"`
-	CharCode string  `json:"char_code" xml:"CharCode"`
-	RawValue string  `json:"-"         xml:"Value"`
-	Value    float64 `json:"value"     xml:"-"`
+	NumCode  int    `json:"num_code"  xml:"NumCode"`
+	CharCode string `json:"char_code" xml:"CharCode"`
+	Value    Rate   `json:"value"     xml:"Value"`
 }
 
 func LoadAndSort(inputPath string) ([]Valute, error) {
@@ -52,15 +70,7 @@ func LoadAndSort(inputPath string) ([]Valute, error) {
 	result := make([]Valute, 0, len(curs.Valutes))
 
 	for _, item := range curs.Valutes {
-		normalized := strings.ReplaceAll(strings.TrimSpace(item.RawValue), ",", ".")
-
-		parsedVal, err := strconv.ParseFloat(normalized, 64)
-		if err != nil {
-			return nil, fmt.Errorf("parse currency value %q: %w", item.RawValue, err)
-		}
-
 		item.CharCode = strings.TrimSpace(item.CharCode)
-		item.Value = parsedVal
 		result = append(result, item)
 	}
 

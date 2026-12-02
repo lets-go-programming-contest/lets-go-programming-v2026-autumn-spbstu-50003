@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 
 	"gopkg.in/yaml.v3"
@@ -12,15 +13,15 @@ type Config struct {
 }
 
 func Load(path string) (Config, error) {
-	data, err := os.ReadFile(path)
+	cfgBytes, err := os.ReadFile(path)
 	if err != nil {
-		return Config{}, err
+		return Config{}, fmt.Errorf("read config file: %w", err)
 	}
 
-	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return Config{}, err
+	var conf Config
+	if err := yaml.Unmarshal(cfgBytes, &conf); err != nil {
+		return Config{}, fmt.Errorf("unmarshal config yaml: %w", err)
 	}
 
-	return cfg, nil
+	return conf, nil
 }

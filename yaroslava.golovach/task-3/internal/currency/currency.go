@@ -23,6 +23,7 @@ type Rate float64
 
 func (r *Rate) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	var raw string
+
 	if err := d.DecodeElement(&raw, &start); err != nil {
 		return fmt.Errorf("decode xml element: %w", err)
 	}

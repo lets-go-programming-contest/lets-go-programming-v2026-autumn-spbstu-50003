@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -29,34 +30,37 @@ type Valute struct {
 	Value    float64 `json:"value"`
 }
 
-func (v *Valute) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+func (v *Valute) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
 	var raw struct {
 		NumCode  string `xml:"NumCode"`
 		CharCode string `xml:"CharCode"`
 		Value    string `xml:"Value"`
 	}
 
-	if err := d.DecodeElement(&raw, &start); err != nil {
-		return err
+	if err := decoder.DecodeElement(&raw, &start); err != nil {
+		return fmt.Errorf("decode valute element: %w", err)
 	}
 
 	cleanNum := strings.TrimSpace(raw.NumCode)
 	if cleanNum != "" {
-		num, err := strconv.Atoi(cleanNum)
+		numCode, err := strconv.Atoi(cleanNum)
 		if err != nil {
-			return err
+			return fmt.Errorf("parse num code: %w", err)
 		}
-		v.NumCode = num
+
+		v.NumCode = numCode
 	}
 
 	v.CharCode = strings.TrimSpace(raw.CharCode)
 
 	valStr := strings.ReplaceAll(strings.TrimSpace(raw.Value), ",", ".")
-	val, err := strconv.ParseFloat(valStr, 64)
+
+	valFloat, err := strconv.ParseFloat(valStr, 64)
 	if err != nil {
-		return err
+		return fmt.Errorf("parse valute value: %w", err)
 	}
-	v.Value = val
+
+	v.Value = valFloat
 
 	return nil
 }
@@ -64,7 +68,7 @@ func (v *Valute) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 func Process(inputPath, outputPath string) error {
 	xmlBytes, err := os.ReadFile(inputPath)
 	if err != nil {
-		return err
+		return fmt.Errorf("read input xml: %w", err)
 	}
 
 	decoder := xml.NewDecoder(bytes.NewReader(xmlBytes))
@@ -72,7 +76,11 @@ func Process(inputPath, outputPath string) error {
 
 	var parsed ValCurs
 	if err := decoder.Decode(&parsed); err != nil {
-		return err
+		return fmt.Errorf("decode xml: %w", err)
+	}
+
+	if parsed.Valutes == nil {
+		parsed.Valutes = make([]Valute, 0)
 	}
 
 	sort.Slice(parsed.Valutes, func(i, j int) bool {
@@ -81,13 +89,17 @@ func Process(inputPath, outputPath string) error {
 
 	dir := filepath.Dir(outputPath)
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
-		return err
+		return fmt.Errorf("create output directory: %w", err)
 	}
 
 	output, err := json.MarshalIndent(parsed.Valutes, "", "  ")
 	if err != nil {
-		return err
+		return fmt.Errorf("marshal json: %w", err)
 	}
 
-	return os.WriteFile(outputPath, output, filePerm)
+	if err := os.WriteFile(outputPath, output, filePerm); err != nil {
+		return fmt.Errorf("write output file: %w", err)
+	}
+
+	return nil
 }

@@ -29,6 +29,7 @@ func (r *Rate) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 	}
 
 	normalized := strings.ReplaceAll(strings.TrimSpace(raw), ",", ".")
+
 	val, err := strconv.ParseFloat(normalized, 64)
 	if err != nil {
 		return fmt.Errorf("parse rate %q: %w", raw, err)

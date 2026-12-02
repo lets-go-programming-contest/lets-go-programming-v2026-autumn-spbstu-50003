@@ -23,5 +23,4 @@ func main() {
 	must(err)
 
 	must(converter.Process(conf.InputFile, conf.OutputFile))
-
 }

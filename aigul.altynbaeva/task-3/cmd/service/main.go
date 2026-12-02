@@ -22,5 +22,6 @@ func main() {
 	conf, err := config.Load(*configPath)
 	must(err)
 
-	must(converter.Convert(conf.InputFile, conf.OutputFile))
+	must(converter.Process(conf.InputFile, conf.OutputFile))
+
 }

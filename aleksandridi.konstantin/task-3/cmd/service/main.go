@@ -9,10 +9,12 @@ import (
 	"github.com/neBr3aD/task-3/internal/writer"
 )
 
+const defaultConfigPath = "config.yml"
+
 func main() {
 	var configPath string
 
-	flag.StringVar(&configPath, "config", "", "путь до файла конфигурации")
+	flag.StringVar(&configPath, "config", defaultConfigPath, "путь до файла конфигурации")
 	flag.Parse()
 
 	appConfig, err := config.Load(configPath)

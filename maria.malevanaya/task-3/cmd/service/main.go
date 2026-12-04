@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"flag"
+	"fmt"
 
 	"task-3/internal/cfg"
 	"task-3/internal/rates"
@@ -20,17 +21,21 @@ func run(configPath string) error {
 
 	loadedCfg, err := cfg.Read(configPath)
 	if err != nil {
-		return err
+		return fmt.Errorf("read config: %w", err)
 	}
 
 	currencies, err := rates.Load(loadedCfg.InputFile)
 	if err != nil {
-		return err
+		return fmt.Errorf("load rates: %w", err)
 	}
 
 	rates.SortDesc(currencies)
 
-	return writer.SaveJSON(loadedCfg.OutputFile, currencies)
+	if err := writer.SaveJSON(loadedCfg.OutputFile, currencies); err != nil {
+		return fmt.Errorf("save json: %w", err)
+	}
+
+	return nil
 }
 
 func main() {

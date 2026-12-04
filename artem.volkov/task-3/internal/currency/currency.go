@@ -8,9 +8,9 @@ import (
 )
 
 type Currency struct {
-	NumCode  int        `xml:"NumCode" json:"num_code"`
-	CharCode string     `xml:"CharCode" json:"char_code"`
-	Value    *rateValue `xml:"Value" json:"value"`
+	NumCode  int        `json:"num_code"  xml:"NumCode"`
+	CharCode string     `json:"char_code" xml:"CharCode"`
+	Value    *rateValue `json:"value"     xml:"Value"`
 }
 
 type rateValue float64
@@ -18,7 +18,7 @@ type rateValue float64
 func (v *rateValue) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
 	var raw string
 	if err := decoder.DecodeElement(&raw, &start); err != nil {
-		return err
+		return fmt.Errorf("decode %s: %w", start.Name.Local, err)
 	}
 
 	value, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(raw), ",", "."), 64)
@@ -27,5 +27,6 @@ func (v *rateValue) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) e
 	}
 
 	*v = rateValue(value)
+
 	return nil
 }

@@ -1,7 +1,9 @@
 package currency
 
 import (
+	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,31 +13,37 @@ import (
 	"golang.org/x/text/encoding/htmlindex"
 )
 
+var errMissingValue = errors.New("missing Value")
+
 type currencyRates struct {
 	XMLName xml.Name   `xml:"ValCurs"`
 	Items   []Currency `xml:"Valute"`
 }
 
 func ReadXML(path string) ([]Currency, error) {
-	file, err := os.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read XML file %q: %w", path, err)
 	}
-	defer file.Close()
 
-	decoder := xml.NewDecoder(file)
+	decoder := xml.NewDecoder(bytes.NewReader(data))
 	decoder.CharsetReader = readXMLCharset
 
-	rates := currencyRates{Items: []Currency{}}
+	var rates currencyRates
 	if err := decoder.Decode(&rates); err != nil {
 		return nil, fmt.Errorf("decode XML file %q: %w", path, err)
+	}
+
+	if len(rates.Items) == 0 {
+		return []Currency{}, nil
 	}
 
 	for index := range rates.Items {
 		item := &rates.Items[index]
 		item.CharCode = strings.TrimSpace(item.CharCode)
+
 		if item.Value == nil {
-			return nil, fmt.Errorf("decode XML file %q: missing Value for currency %q", path, item.CharCode)
+			return nil, fmt.Errorf("decode XML file %q: currency %q: %w", path, item.CharCode, errMissingValue)
 		}
 	}
 

@@ -33,7 +33,6 @@ type Currency struct {
 	CharCode string `json:"char_code" xml:"CharCode"`
 	Value    rate   `json:"value" xml:"Value"`
 }
-
 type valCurs struct {
 	Currencies []Currency `xml:"Valute"`
 }

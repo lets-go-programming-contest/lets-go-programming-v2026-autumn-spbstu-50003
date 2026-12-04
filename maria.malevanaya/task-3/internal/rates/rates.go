@@ -29,10 +29,11 @@ func (r *rate) UnmarshalText(text []byte) error {
 }
 
 type Currency struct {
-	NumCode  int    `json:"num_code" xml:"NumCode"`
+	NumCode  int    `json:"num_code"  xml:"NumCode"`
 	CharCode string `json:"char_code" xml:"CharCode"`
-	Value    rate   `json:"value" xml:"Value"`
+	Value    rate   `json:"value"     xml:"Value"`
 }
+
 type valCurs struct {
 	Currencies []Currency `xml:"Valute"`
 }

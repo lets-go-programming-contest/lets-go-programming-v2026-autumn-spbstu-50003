@@ -1,0 +1,43 @@
+package main
+
+import (
+	"errors"
+	"flag"
+
+	"task-3/internal/cfg"
+	"task-3/internal/rates"
+	"task-3/internal/writer"
+)
+
+const defaultConfigPath = "config.yaml"
+
+var errNoConfigFlag = errors.New("flag -config is not set")
+
+func run(configPath string) error {
+	if configPath == "" {
+		return errNoConfigFlag
+	}
+
+	loadedCfg, err := cfg.Read(configPath)
+	if err != nil {
+		return err
+	}
+
+	currencies, err := rates.Load(loadedCfg.InputFile)
+	if err != nil {
+		return err
+	}
+
+	rates.SortDesc(currencies)
+
+	return writer.SaveJSON(loadedCfg.OutputFile, currencies)
+}
+
+func main() {
+	configPath := flag.String("config", defaultConfigPath, "path to yaml config file")
+	flag.Parse()
+
+	if err := run(*configPath); err != nil {
+		panic(err)
+	}
+}

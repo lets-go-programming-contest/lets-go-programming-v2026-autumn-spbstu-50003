@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+
 	"task-3/internal/cfg"
 	"task-3/internal/rates"
 	"task-3/internal/writer"

@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"task-3/internal/rates"
+
+	"github.com/winkttt/task-3/internal/rates"
 )
 
 const (

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 )
 
 const decoration = "decorated: "
@@ -49,6 +50,45 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 		}
 
 		next = (next + 1) % len(outputs)
+	}
+}
+
+func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
+	var readers sync.WaitGroup
+
+	for _, input := range inputs {
+		if input == nil {
+			continue
+		}
+
+		readers.Add(1)
+
+		go func() {
+			defer readers.Done()
+
+			forwardInput(ctx, input, output)
+		}()
+	}
+
+	readers.Wait()
+
+	return nil
+}
+
+func forwardInput(ctx context.Context, input <-chan string, output chan<- string) {
+	for {
+		data, ok := receive(ctx, input)
+		if !ok {
+			return
+		}
+
+		if strings.Contains(data, "no multiplexer") {
+			continue
+		}
+
+		if !forward(ctx, output, data) {
+			return
+		}
 	}
 }
 

@@ -1,4 +1,4 @@
-module github.com/martkoll/task-1
+module github.com/martkoll/task-3
 
 go 1.22
 

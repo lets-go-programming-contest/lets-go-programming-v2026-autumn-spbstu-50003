@@ -7,9 +7,14 @@ import (
 	"sync"
 )
 
-const prefix = "decorated: "
+const (
+	prefix                = "decorated: "
+	noDecorator           = "no decorator"
+	noMultiplexer         = "no multiplexer"
+	cannotDecorateMessage = "data can't be decorated"
+)
 
-var errCannotDecorate = errors.New("data can't be decorated")
+var errCannotDecorate = errors.New(cannotDecorateMessage)
 
 func PrefixDecoratorFunc(ctx context.Context, input, output chan string) error {
 	for {
@@ -18,7 +23,7 @@ func PrefixDecoratorFunc(ctx context.Context, input, output chan string) error {
 			return nil
 		}
 
-		if strings.Contains(data, "no decorator") {
+		if strings.Contains(data, noDecorator) {
 			return errCannotDecorate
 		}
 
@@ -74,7 +79,7 @@ func forward(ctx context.Context, input, output chan string) {
 			return
 		}
 
-		if !strings.Contains(data, "no multiplexer") && !send(ctx, output, data) {
+		if !strings.Contains(data, noMultiplexer) && !send(ctx, output, data) {
 			return
 		}
 	}

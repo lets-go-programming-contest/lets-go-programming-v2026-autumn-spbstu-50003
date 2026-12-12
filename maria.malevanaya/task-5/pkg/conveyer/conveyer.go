@@ -34,6 +34,11 @@ func New(size int) *Conveyer {
 		channels: make(map[string]chan string),
 		stopCh:   make(chan struct{}),
 		bufSize:  size,
+		mu:       sync.RWMutex{},
+		wg:       sync.WaitGroup{},
+		sendWg:   sync.WaitGroup{},
+		workers:  nil,
+		started:  false,
 	}
 }
 

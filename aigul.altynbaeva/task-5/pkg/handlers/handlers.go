@@ -72,18 +72,19 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 }
 
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
-	var wg sync.WaitGroup
-	wg.Add(len(inputs))
+	var waitGroup sync.WaitGroup
+
+	waitGroup.Add(len(inputs))
 
 	for _, inCh := range inputs {
-		go func(ch chan string) {
-			defer wg.Done()
+		go func(channel chan string) {
+			defer waitGroup.Done()
 
 			for {
 				select {
 				case <-ctx.Done():
 					return
-				case val, ok := <-ch:
+				case val, ok := <-channel:
 					if !ok {
 						return
 					}
@@ -102,7 +103,7 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 		}(inCh)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
 
 	return nil
 }

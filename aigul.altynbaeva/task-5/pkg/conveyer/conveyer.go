@@ -14,34 +14,36 @@ var ErrChanNotFound = errors.New("chan not found")
 type workerFunc func(ctx context.Context) error
 
 type Conveyer struct {
-	size     int
-	channels map[string]chan string
-	workers  []workerFunc
-	mu       sync.RWMutex
+	size      int
+	channels  map[string]chan string
+	workers   []workerFunc
+	mu        sync.RWMutex
 	closeOnce sync.Once
 }
 
 func New(size int) *Conveyer {
 	return &Conveyer{
-		size:     size,
-		channels: make(map[string]chan string),
-		workers:  make([]workerFunc, 0),
+		size:      size,
+		channels:  make(map[string]chan string),
+		workers:   make([]workerFunc, 0),
+		mu:        sync.RWMutex{},
+		closeOnce: sync.Once{},
 	}
 }
 
 func (c *Conveyer) getOrCreateChan(name string) chan string {
-	if ch, exists := c.channels[name]; exists {
-		return ch
+	if channel, exists := c.channels[name]; exists {
+		return channel
 	}
 
-	ch := make(chan string, c.size)
-	c.channels[name] = ch
+	channel := make(chan string, c.size)
+	c.channels[name] = channel
 
-	return ch
+	return channel
 }
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(ctx context.Context, input chan string, output chan string) error,
+	handler func(ctx context.Context, input chan string, output chan string) error,
 	input string,
 	output string,
 ) {
@@ -52,12 +54,12 @@ func (c *Conveyer) RegisterDecorator(
 	outCh := c.getOrCreateChan(output)
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
-		return fn(ctx, inCh, outCh)
+		return handler(ctx, inCh, outCh)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	handler func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
@@ -72,12 +74,12 @@ func (c *Conveyer) RegisterMultiplexer(
 	outCh := c.getOrCreateChan(output)
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
-		return fn(ctx, inChs, outCh)
+		return handler(ctx, inChs, outCh)
 	})
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	handler func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
@@ -92,7 +94,7 @@ func (c *Conveyer) RegisterSeparator(
 	}
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
-		return fn(ctx, inCh, outChs)
+		return handler(ctx, inCh, outChs)
 	})
 }
 
@@ -101,8 +103,8 @@ func (c *Conveyer) closeAllChannels() {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 
-		for _, ch := range c.channels {
-			close(ch)
+		for _, channel := range c.channels {
+			close(channel)
 		}
 	})
 }
@@ -118,14 +120,15 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	errCh := make(chan error, len(workers))
 
-	var wg sync.WaitGroup
-	wg.Add(len(workers))
+	var waitGroup sync.WaitGroup
+
+	waitGroup.Add(len(workers))
 
 	for _, worker := range workers {
-		go func(w workerFunc) {
-			defer wg.Done()
+		go func(workFn workerFunc) {
+			defer waitGroup.Done()
 
-			if err := w(runCtx); err != nil {
+			if err := workFn(runCtx); err != nil {
 				select {
 				case errCh <- err:
 				default:
@@ -139,7 +142,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	doneCh := make(chan struct{})
 
 	go func() {
-		wg.Wait()
+		waitGroup.Wait()
 		close(doneCh)
 	}()
 
@@ -150,6 +153,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 		cancel()
 	case err := <-errCh:
 		runErr = err
+
 		cancel()
 	case <-doneCh:
 	}
@@ -162,28 +166,28 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 func (c *Conveyer) Send(input string, data string) error {
 	c.mu.RLock()
-	ch, exists := c.channels[input]
+	channel, exists := c.channels[input]
 	c.mu.RUnlock()
 
 	if !exists {
 		return fmt.Errorf("%w: %s", ErrChanNotFound, input)
 	}
 
-	ch <- data
+	channel <- data
 
 	return nil
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {
 	c.mu.RLock()
-	ch, exists := c.channels[output]
+	channel, exists := c.channels[output]
 	c.mu.RUnlock()
 
 	if !exists {
 		return "", fmt.Errorf("%w: %s", ErrChanNotFound, output)
 	}
 
-	val, ok := <-ch
+	val, ok := <-channel
 	if !ok {
 		return undefinedValue, nil
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	decorationPrefix   = "decorated:"
+	decorationPrefix   = "decorated: "
 	skipDecoratorToken = "no decorator"
 	skipMuxToken       = "no multiplexer"
 )
@@ -21,12 +21,15 @@ func PrefixDecoratorFunc(ctx context.Context, input, output chan string) error {
 		if !ok {
 			return nil
 		}
+
 		if strings.Contains(val, skipDecoratorToken) {
 			return ErrDecorationForbidden
 		}
+
 		if !strings.HasPrefix(val, decorationPrefix) {
 			val = decorationPrefix + val
 		}
+
 		if !writeChan(ctx, output, val) {
 			return nil
 		}
@@ -37,14 +40,18 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 	if len(outputs) == 0 {
 		return nil
 	}
+
 	next := 0
+
 	for {
 		val, ok := readChan(ctx, input)
 		if !ok {
 			return nil
 		}
+
 		target := outputs[next%len(outputs)]
 		next++
+
 		if !writeChan(ctx, target, val) {
 			return nil
 		}
@@ -52,15 +59,20 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 }
 
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
-	var wg sync.WaitGroup
+	var waitGroup sync.WaitGroup
+
 	for _, in := range inputs {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			mergeChan(ctx, in, output)
-		}()
+		waitGroup.Add(1)
+
+		merge := mergeChan
+		go func(ch chan string) {
+			defer waitGroup.Done()
+			merge(ctx, ch, output)
+		}(in)
 	}
-	wg.Wait()
+
+	waitGroup.Wait()
+
 	return nil
 }
 
@@ -70,9 +82,11 @@ func mergeChan(ctx context.Context, input, output chan string) {
 		if !ok {
 			return
 		}
+
 		if strings.Contains(val, skipMuxToken) {
 			continue
 		}
+
 		if !writeChan(ctx, output, val) {
 			return
 		}

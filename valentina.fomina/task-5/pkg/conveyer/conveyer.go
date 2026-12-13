@@ -35,6 +35,7 @@ func (c *conveyerImpl) getOrCreateChan(name string) chan string {
 
 	ch := make(chan string, c.size)
 	c.channels[name] = ch
+
 	return ch
 }
 
@@ -43,6 +44,7 @@ func (c *conveyerImpl) getChan(name string) (chan string, bool) {
 	defer c.mu.RUnlock()
 
 	ch, ok := c.channels[name]
+
 	return ch, ok
 }
 
@@ -58,9 +60,8 @@ func (c *conveyerImpl) closeAllChannels() {
 }
 
 func (c *conveyerImpl) RegisterDecorator(
-	fn func(ctx context.Context, input chan string, output chan string) error,
-	input string,
-	output string,
+	fn func(ctx context.Context, input, output chan string) error,
+	input, output string,
 ) {
 	inCh := c.getOrCreateChan(input)
 	outCh := c.getOrCreateChan(output)
@@ -79,6 +80,7 @@ func (c *conveyerImpl) RegisterMultiplexer(
 	for i, name := range inputs {
 		inChans[i] = c.getOrCreateChan(name)
 	}
+
 	outCh := c.getOrCreateChan(output)
 
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
@@ -92,6 +94,7 @@ func (c *conveyerImpl) RegisterSeparator(
 	outputs []string,
 ) {
 	inCh := c.getOrCreateChan(input)
+
 	outChans := make([]chan string, len(outputs))
 	for i, name := range outputs {
 		outChans[i] = c.getOrCreateChan(name)
@@ -107,23 +110,28 @@ func (c *conveyerImpl) Run(ctx context.Context) error {
 	defer cancel()
 
 	var wg sync.WaitGroup
+
 	errCh := make(chan error, len(c.handlers))
 
 	for _, handler := range c.handlers {
 		wg.Add(1)
+
 		go func(h func(context.Context) error) {
 			defer wg.Done()
+
 			if err := h(ctx); err != nil {
 				select {
 				case errCh <- err:
 				default:
 				}
+
 				cancel()
 			}
 		}(handler)
 	}
 
 	done := make(chan struct{})
+
 	go func() {
 		wg.Wait()
 		close(done)
@@ -153,13 +161,14 @@ func (c *conveyerImpl) Run(ctx context.Context) error {
 	return runErr
 }
 
-func (c *conveyerImpl) Send(input string, data string) error {
+func (c *conveyerImpl) Send(input, data string) error {
 	ch, ok := c.getChan(input)
 	if !ok {
 		return ErrChanNotFound
 	}
 
 	ch <- data
+
 	return nil
 }
 
@@ -176,4 +185,3 @@ func (c *conveyerImpl) Recv(output string) (string, error) {
 
 	return val, nil
 }
-

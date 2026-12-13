@@ -57,6 +57,7 @@ func (c *ConveyerImpl) getOrCreateChan(name string) chan string {
 
 	ch := make(chan string, c.size)
 	c.channels[name] = ch
+
 	return ch
 }
 
@@ -96,6 +97,7 @@ func (c *ConveyerImpl) RegisterMultiplexer(
 	for i, name := range inputs {
 		inChs[i] = c.getOrCreateChan(name)
 	}
+
 	outCh := c.getOrCreateChan(output)
 
 	c.mu.Lock()
@@ -113,6 +115,7 @@ func (c *ConveyerImpl) RegisterSeparator(
 ) {
 	inCh := c.getOrCreateChan(input)
 	outChs := make([]chan string, len(outputs))
+
 	for i, name := range outputs {
 		outChs[i] = c.getOrCreateChan(name)
 	}
@@ -139,19 +142,23 @@ func (c *ConveyerImpl) Run(ctx context.Context) error {
 
 	for _, worker := range workers {
 		wg.Add(1)
+
 		go func(w func(ctx context.Context) error) {
 			defer wg.Done()
+
 			if err := w(ctx); err != nil {
 				select {
 				case errCh <- err:
 				default:
 				}
+
 				cancel()
 			}
 		}(worker)
 	}
 
 	done := make(chan struct{})
+
 	go func() {
 		wg.Wait()
 		close(done)
@@ -179,6 +186,7 @@ func (c *ConveyerImpl) Run(ctx context.Context) error {
 	if errors.Is(runErr, context.Canceled) {
 		return nil
 	}
+
 	return runErr
 }
 
@@ -192,6 +200,7 @@ func (c *ConveyerImpl) Send(input string, data string) error {
 	}
 
 	ch <- data
+
 	return nil
 }
 

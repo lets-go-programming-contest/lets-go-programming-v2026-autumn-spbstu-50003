@@ -128,8 +128,8 @@ func (c *ConveyerImpl) RegisterSeparator(
 	})
 }
 
-func (c *ConveyerImpl) Run(ctx context.Context) error {
-	ctx, cancel := context.WithCancel(ctx)
+func (c *ConveyerImpl) Run(parentCtx context.Context) error {
+	ctx, cancel := context.WithCancel(parentCtx)
 	defer cancel()
 
 	c.mu.RLock()
@@ -164,18 +164,12 @@ func (c *ConveyerImpl) Run(ctx context.Context) error {
 		close(done)
 	}()
 
-	var runErr error
+	var workerErr error
 
 	select {
-	case <-ctx.Done():
-		select {
-		case err := <-errCh:
-			runErr = err
-		default:
-			runErr = ctx.Err()
-		}
+	case <-parentCtx.Done():
 	case err := <-errCh:
-		runErr = err
+		workerErr = err
 	case <-done:
 	}
 
@@ -183,11 +177,16 @@ func (c *ConveyerImpl) Run(ctx context.Context) error {
 	c.closeAllChannels()
 	<-done
 
-	if errors.Is(runErr, context.Canceled) {
-		return nil
+	if workerErr != nil {
+		return workerErr
 	}
 
-	return runErr
+	select {
+	case err := <-errCh:
+		return err
+	default:
+		return nil
+	}
 }
 
 func (c *ConveyerImpl) Send(input string, data string) error {

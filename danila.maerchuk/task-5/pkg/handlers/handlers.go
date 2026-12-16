@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 )
@@ -20,7 +19,7 @@ func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan str
 	for {
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("decorator context error: %w", ctx.Err())
+			return nil
 		case val, ok := <-input:
 			if !ok {
 				return nil
@@ -37,7 +36,7 @@ func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan str
 
 			select {
 			case <-ctx.Done():
-				return fmt.Errorf("decorator output context error: %w", ctx.Err())
+				return nil
 			case output <- outVal:
 			}
 		}
@@ -49,7 +48,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 		for {
 			select {
 			case <-ctx.Done():
-				return fmt.Errorf("separator context error: %w", ctx.Err())
+				return nil
 			case _, ok := <-input:
 				if !ok {
 					return nil
@@ -63,7 +62,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 	for {
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("separator context error: %w", ctx.Err())
+			return nil
 		case val, ok := <-input:
 			if !ok {
 				return nil
@@ -74,7 +73,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 
 			select {
 			case <-ctx.Done():
-				return fmt.Errorf("separator output context error: %w", ctx.Err())
+				return nil
 			case target <- val:
 			}
 		}
@@ -85,17 +84,15 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 	if len(inputs) == 0 {
 		<-ctx.Done()
 
-		return fmt.Errorf("multiplexer context error: %w", ctx.Err())
+		return nil
 	}
 
 	var waitGroup sync.WaitGroup
 
-	errChan := make(chan error, len(inputs))
-
 	for _, inputChan := range inputs {
 		waitGroup.Add(1)
 
-		go forwardInput(ctx, inputChan, output, errChan, &waitGroup)
+		go forwardInput(ctx, inputChan, output, &waitGroup)
 	}
 
 	doneChan := make(chan struct{})
@@ -107,9 +104,7 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 
 	select {
 	case <-ctx.Done():
-		return fmt.Errorf("multiplexer context error: %w", ctx.Err())
-	case err := <-errChan:
-		return err
+		return nil
 	case <-doneChan:
 		return nil
 	}
@@ -119,7 +114,6 @@ func forwardInput(
 	ctx context.Context,
 	inputChan chan string,
 	outputChan chan string,
-	errChan chan<- error,
 	waitGroup *sync.WaitGroup,
 ) {
 	defer waitGroup.Done()
@@ -127,8 +121,6 @@ func forwardInput(
 	for {
 		select {
 		case <-ctx.Done():
-			errChan <- fmt.Errorf("multiplexer reader context error: %w", ctx.Err())
-
 			return
 		case val, ok := <-inputChan:
 			if !ok {
@@ -141,8 +133,6 @@ func forwardInput(
 
 			select {
 			case <-ctx.Done():
-				errChan <- fmt.Errorf("multiplexer writer context error: %w", ctx.Err())
-
 				return
 			case outputChan <- val:
 			}

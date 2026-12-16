@@ -43,7 +43,6 @@ func (c *Conveyer) getOrCreateChan(channelID string) chan string {
 	defer c.mu.Unlock()
 
 	if existing, exists := c.channels[channelID]; exists {
-
 		return existing
 	}
 
@@ -65,7 +64,6 @@ func (c *Conveyer) RegisterDecorator(
 	defer c.mu.Unlock()
 
 	c.tasks = append(c.tasks, func(ctx context.Context) error {
-
 		return handlerFn(ctx, inChan, outChan)
 	})
 }
@@ -86,7 +84,6 @@ func (c *Conveyer) RegisterMultiplexer(
 	defer c.mu.Unlock()
 
 	c.tasks = append(c.tasks, func(ctx context.Context) error {
-
 		return handlerFn(ctx, inChans, outChan)
 	})
 }
@@ -107,7 +104,6 @@ func (c *Conveyer) RegisterSeparator(
 	defer c.mu.Unlock()
 
 	c.tasks = append(c.tasks, func(ctx context.Context) error {
-
 		return handlerFn(ctx, inChan, outChans)
 	})
 }
@@ -124,12 +120,12 @@ func (c *Conveyer) Run(ctx context.Context) error {
 		currentTask := runner
 
 		group.Go(func() error {
-
 			return currentTask(groupCtx)
 		})
 	}
 
 	err := group.Wait()
+
 	c.closeAllChannels()
 
 	if err != nil {
@@ -144,7 +140,6 @@ func (c *Conveyer) closeAllChannels() {
 	defer c.mu.Unlock()
 
 	if c.closed {
-
 		return
 	}
 
@@ -162,7 +157,6 @@ func (c *Conveyer) Send(input string, data string) error {
 	c.mu.RUnlock()
 
 	if !exists || isClosed {
-
 		return ErrChanNotFound
 	}
 
@@ -177,13 +171,11 @@ func (c *Conveyer) Recv(output string) (string, error) {
 	c.mu.RUnlock()
 
 	if !exists {
-
 		return "", ErrChanNotFound
 	}
 
 	val, ok := <-sourceChan
 	if !ok {
-
 		return UndefinedValue, nil
 	}
 

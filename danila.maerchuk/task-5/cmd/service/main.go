@@ -2,15 +2,19 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/Winn-p/task-5/pkg/conveyer"
 	"github.com/Winn-p/task-5/pkg/handlers"
 )
 
+const (
+	defaultBufferSize = 16
+	shutdownTimeout   = 2 * time.Second
+)
+
 func main() {
-	conv := conveyer.New(16)
+	conv := conveyer.New(defaultBufferSize)
 
 	conv.RegisterMultiplexer(handlers.MultiplexerFunc, []string{"in-1", "in-2"}, "mux-out")
 	conv.RegisterDecorator(handlers.PrefixDecoratorFunc, "mux-out", "dec-out")
@@ -19,9 +23,10 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	errCh := make(chan error, 1)
+	errChan := make(chan error, 1)
+
 	go func() {
-		errCh <- conv.Run(ctx)
+		errChan <- conv.Run(ctx)
 	}()
 
 	_ = conv.Send("in-1", "first")
@@ -29,23 +34,16 @@ func main() {
 	_ = conv.Send("in-1", "skip no multiplexer item")
 	_ = conv.Send("in-1", "third")
 
-	v1, err := conv.Recv("sep-1")
-	fmt.Println("sep-1:", v1, err)
-
-	v2, err := conv.Recv("sep-2")
-	fmt.Println("sep-2:", v2, err)
-
-	v3, err := conv.Recv("sep-1")
-	fmt.Println("sep-1:", v3, err)
+	_, _ = conv.Recv("sep-1")
+	_, _ = conv.Recv("sep-2")
+	_, _ = conv.Recv("sep-1")
 
 	cancel()
+
 	select {
-	case err := <-errCh:
-		fmt.Println("conveyer finished:", err)
-	case <-time.After(2 * time.Second):
-		fmt.Println("timeout waiting conveyer")
+	case <-errChan:
+	case <-time.After(shutdownTimeout):
 	}
 
-	afterClose, err := conv.Recv("sep-1")
-	fmt.Println("after close:", afterClose, err)
+	_, _ = conv.Recv("sep-1")
 }

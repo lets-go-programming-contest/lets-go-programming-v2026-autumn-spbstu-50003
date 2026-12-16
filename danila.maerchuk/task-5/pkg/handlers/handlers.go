@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 )
@@ -13,17 +14,20 @@ const (
 	noMuxSubstring       = "no multiplexer"
 )
 
+var ErrCantBeDecorated = errors.New("can't be decorated")
+
 func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan string) error {
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return fmt.Errorf("decorator context error: %w", ctx.Err())
 		case val, ok := <-input:
 			if !ok {
 				return nil
 			}
+
 			if strings.Contains(val, noDecoratorSubstring) {
-				return errors.New("can't be decorated")
+				return ErrCantBeDecorated
 			}
 
 			outVal := val
@@ -33,7 +37,7 @@ func PrefixDecoratorFunc(ctx context.Context, input chan string, output chan str
 
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				return fmt.Errorf("decorator output context error: %w", ctx.Err())
 			case output <- outVal:
 			}
 		}
@@ -45,7 +49,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 		for {
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				return fmt.Errorf("separator context error: %w", ctx.Err())
 			case _, ok := <-input:
 				if !ok {
 					return nil
@@ -55,10 +59,11 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 	}
 
 	idx := 0
+
 	for {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return fmt.Errorf("separator context error: %w", ctx.Err())
 		case val, ok := <-input:
 			if !ok {
 				return nil
@@ -69,7 +74,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				return fmt.Errorf("separator output context error: %w", ctx.Err())
 			case target <- val:
 			}
 		}
@@ -79,52 +84,67 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
 	if len(inputs) == 0 {
 		<-ctx.Done()
-		return ctx.Err()
+
+		return fmt.Errorf("multiplexer context error: %w", ctx.Err())
 	}
 
-	var wg sync.WaitGroup
-	errCh := make(chan error, len(inputs))
+	var waitGroup sync.WaitGroup
+	errChan := make(chan error, len(inputs))
 
-	for _, ch := range inputs {
-		wg.Add(1)
-		go func(in chan string) {
-			defer wg.Done()
-			for {
-				select {
-				case <-ctx.Done():
-					errCh <- ctx.Err()
-					return
-				case val, ok := <-in:
-					if !ok {
-						return
-					}
-					if strings.Contains(val, noMuxSubstring) {
-						continue
-					}
+	for _, inputChan := range inputs {
+		waitGroup.Add(1)
 
-					select {
-					case <-ctx.Done():
-						errCh <- ctx.Err()
-						return
-					case output <- val:
-					}
-				}
-			}
-		}(ch)
+		go forwardInput(ctx, inputChan, output, errChan, &waitGroup)
 	}
 
-	doneCh := make(chan struct{})
+	doneChan := make(chan struct{})
+
 	go func() {
-		wg.Wait()
-		close(doneCh)
+		waitGroup.Wait()
+		close(doneChan)
 	}()
 
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
-	case err := <-errCh:
+		return fmt.Errorf("multiplexer context error: %w", ctx.Err())
+	case err := <-errChan:
 		return err
-	case <-doneCh:
+	case <-doneChan:
 		return nil
+	}
+}
+
+func forwardInput(
+	ctx context.Context,
+	inputChan chan string,
+	outputChan chan string,
+	errChan chan<- error,
+	waitGroup *sync.WaitGroup,
+) {
+	defer waitGroup.Done()
+
+	for {
+		select {
+		case <-ctx.Done():
+			errChan <- fmt.Errorf("multiplexer reader context error: %w", ctx.Err())
+
+			return
+		case val, ok := <-inputChan:
+			if !ok {
+				return
+			}
+
+			if strings.Contains(val, noMuxSubstring) {
+				continue
+			}
+
+			select {
+			case <-ctx.Done():
+				errChan <- fmt.Errorf("multiplexer writer context error: %w", ctx.Err())
+
+				return
+			case outputChan <- val:
+			}
+		}
 	}
 }

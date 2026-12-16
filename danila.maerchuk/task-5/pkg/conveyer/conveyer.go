@@ -92,6 +92,7 @@ func (c *Conveyer) RegisterSeparator(
 ) {
 	inChan := c.getOrCreateChan(input)
 	outChans := make([]chan string, len(outputs))
+
 	for idx, channelID := range outputs {
 		outChans[idx] = c.getOrCreateChan(channelID)
 	}
@@ -114,6 +115,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.mu.RUnlock()
 
 	errChan := make(chan error, len(tasksCopy))
+
 	var waitGroup sync.WaitGroup
 
 	for _, runner := range tasksCopy {
@@ -143,9 +145,11 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	select {
 	case <-ctx.Done():
 		cancel()
+
 		runErr = ctx.Err()
 	case err := <-errChan:
 		runErr = err
+
 		cancel()
 	case <-doneChan:
 	}

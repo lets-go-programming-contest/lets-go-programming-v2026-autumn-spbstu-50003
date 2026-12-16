@@ -89,6 +89,7 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 	}
 
 	var waitGroup sync.WaitGroup
+
 	errChan := make(chan error, len(inputs))
 
 	for _, inputChan := range inputs {

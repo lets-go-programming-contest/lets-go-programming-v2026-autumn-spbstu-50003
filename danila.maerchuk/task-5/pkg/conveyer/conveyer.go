@@ -20,6 +20,7 @@ type Conveyer struct {
 	size     int
 	channels map[string]chan string
 	tasks    []taskRunner
+	doneChan chan struct{}
 	closed   bool
 }
 
@@ -34,6 +35,7 @@ func New(size int) *Conveyer {
 		size:     normalizedSize,
 		channels: make(map[string]chan string),
 		tasks:    make([]taskRunner, 0),
+		doneChan: make(chan struct{}),
 		closed:   false,
 	}
 }
@@ -144,6 +146,7 @@ func (c *Conveyer) closeAllChannels() {
 	}
 
 	c.closed = true
+	close(c.doneChan)
 
 	for _, channel := range c.channels {
 		close(channel)
@@ -154,15 +157,19 @@ func (c *Conveyer) Send(input string, data string) error {
 	c.mu.RLock()
 	targetChan, exists := c.channels[input]
 	isClosed := c.closed
+	doneChan := c.doneChan
 	c.mu.RUnlock()
 
 	if !exists || isClosed {
 		return ErrChanNotFound
 	}
 
-	targetChan <- data
-
-	return nil
+	select {
+	case <-doneChan:
+		return ErrChanNotFound
+	case targetChan <- data:
+		return nil
+	}
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {

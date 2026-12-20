@@ -33,19 +33,6 @@ type dbTestCase struct {
 	errSubstr     string
 }
 
-func setupDBService(t *testing.T) (db.DBService, sqlmock.Sqlmock) {
-	t.Helper()
-
-	mockDB, mock, err := sqlmock.New()
-	require.NoError(t, err)
-
-	t.Cleanup(func() {
-		_ = mockDB.Close()
-	})
-
-	return db.New(mockDB), mock
-}
-
 func runDBTestCases(
 	t *testing.T,
 	cases []dbTestCase,
@@ -57,7 +44,14 @@ func runDBTestCases(
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			service, mock := setupDBService(t)
+			mockDB, mock, err := sqlmock.New()
+			require.NoError(t, err)
+
+			t.Cleanup(func() {
+				_ = mockDB.Close()
+			})
+
+			service := db.New(mockDB)
 			testCase.setupMock(mock)
 
 			names, err := invoke(service)

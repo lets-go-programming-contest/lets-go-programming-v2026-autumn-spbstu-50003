@@ -52,6 +52,7 @@ func runDBTestCases(
 			})
 
 			service := db.New(mockDB)
+
 			testCase.setupMock(mock)
 
 			names, err := invoke(service)

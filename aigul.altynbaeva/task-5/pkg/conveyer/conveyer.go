@@ -36,7 +36,6 @@ func New(size int) *Conveyer {
 	}
 }
 
-
 func (c *Conveyer) getOrCreateChan(name string) chan string {
 	if channel, exists := c.channels[name]; exists {
 		return channel

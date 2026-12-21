@@ -32,8 +32,10 @@ func New(size int) *Conveyer {
 		workers:   make([]workerFunc, 0),
 		mu:        sync.RWMutex{},
 		closeOnce: sync.Once{},
+		closed:    false,
 	}
 }
+
 
 func (c *Conveyer) getOrCreateChan(name string) chan string {
 	if channel, exists := c.channels[name]; exists {

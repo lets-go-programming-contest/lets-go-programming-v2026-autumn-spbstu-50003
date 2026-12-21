@@ -44,9 +44,11 @@ func TestDBService(t *testing.T) {
 
 				service, query := expectQuery(t, tc.query)
 				rows := sqlmock.NewRows([]string{"name"})
+
 				for _, v := range tc.values {
 					rows.AddRow(v)
 				}
+
 				query.WillReturnRows(rows).RowsWillBeClosed()
 
 				got, err := tc.call(service)

@@ -21,6 +21,7 @@ type wifiMock struct {
 
 func (m *wifiMock) Interfaces() ([]*wifilib.Interface, error) {
 	m.calls++
+
 	return m.interfaces, m.err
 }
 
@@ -81,6 +82,7 @@ func newMockService(t *testing.T, ifaces []*wifilib.Interface, err error) wifi.W
 	t.Helper()
 
 	mock := &wifiMock{interfaces: ifaces, err: err}
+
 	t.Cleanup(func() {
 		require.Equal(t, 2, mock.calls)
 	})

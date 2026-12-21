@@ -9,7 +9,10 @@ import (
 
 const undefinedValue = "undefined"
 
-var ErrChanNotFound = errors.New("chan not found")
+var (
+	ErrChanNotFound   = errors.New("chan not found")
+	ErrConveyerClosed = errors.New("conveyer is closed")
+)
 
 type workerFunc func(ctx context.Context) error
 
@@ -19,6 +22,7 @@ type Conveyer struct {
 	workers   []workerFunc
 	mu        sync.RWMutex
 	closeOnce sync.Once
+	closed    bool
 }
 
 func New(size int) *Conveyer {
@@ -103,6 +107,8 @@ func (c *Conveyer) closeAllChannels() {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 
+		c.closed = true
+
 		for _, channel := range c.channels {
 			close(channel)
 		}
@@ -158,17 +164,21 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	case <-doneCh:
 	}
 
-	c.closeAllChannels()
 	<-doneCh
+	c.closeAllChannels()
 
 	return runErr
 }
 
 func (c *Conveyer) Send(input string, data string) error {
 	c.mu.RLock()
-	channel, exists := c.channels[input]
-	c.mu.RUnlock()
+	defer c.mu.RUnlock()
 
+	if c.closed {
+		return ErrConveyerClosed
+	}
+
+	channel, exists := c.channels[input]
 	if !exists {
 		return fmt.Errorf("%w: %s", ErrChanNotFound, input)
 	}

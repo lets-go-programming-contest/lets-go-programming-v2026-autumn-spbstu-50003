@@ -79,6 +79,7 @@ func TestGetNames(t *testing.T) {
 			defer mockDB.Close()
 
 			service := db.New(mockDB)
+
 			testCase.setupMock(mock)
 
 			names, err := service.GetNames()
@@ -157,6 +158,7 @@ func TestGetUniqueNames(t *testing.T) {
 			defer mockDB.Close()
 
 			service := db.New(mockDB)
+
 			testCase.setupMock(mock)
 
 			names, err := service.GetUniqueNames()

@@ -7,85 +7,102 @@ import (
 )
 
 const (
-	rangeMin = 15
-	rangeMax = 30
+	lowDefault  = 15
+	highDefault = 30
+	bufferSize  = 64 * 1024
+	bufferMax   = 4 * 1024 * 1024
 )
 
-type climate struct {
-	low  int
-	high int
-}
-
-func (c *climate) apply(op string, value int) int {
-	if c.low != -1 {
-		switch op {
-		case ">=":
-			if value > c.high {
-				c.low = -1
-			} else if value > c.low {
-				c.low = value
-			}
-		case "<=":
-			if value < c.low {
-				c.low = -1
-			} else if value < c.high {
-				c.high = value
-			}
-		}
-	}
-	return c.low
-}
-
 func main() {
-	sc := bufio.NewScanner(os.Stdin)
-	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
-	sc.Split(bufio.ScanWords)
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, bufferSize), bufferMax)
 
-	nextToken := func() (string, bool) {
-		if sc.Scan() {
-			return sc.Text(), true
-		}
-		return "", false
-	}
-	nextInt := func() (int, bool) {
-		token, ok := nextToken()
-		if !ok {
-			return 0, false
-		}
-		var v int
-		if _, err := fmt.Sscan(token, &v); err != nil {
-			return 0, false
-		}
-		return v, true
-	}
+	writer := bufio.NewWriter(os.Stdout)
 
-	out := bufio.NewWriter(os.Stdout)
-	defer out.Flush()
+	defer func() {
+		_ = writer.Flush()
+	}()
 
-	departments, ok := nextInt()
-	if !ok || departments < 1 || departments > 1000 {
+	departments, ok := readInt(scanner)
+	if !ok {
 		return
 	}
 
-	for d := 0; d < departments; d++ {
-		employees, ok := nextInt()
-		if !ok || employees < 1 || employees > 1000 {
+	for range departments {
+		processDepartment(scanner, writer)
+	}
+}
+
+func processDepartment(scanner *bufio.Scanner, writer *bufio.Writer) {
+	employees, ok := readInt(scanner)
+	if !ok {
+		return
+	}
+
+	low, high := lowDefault, highDefault
+
+	for range employees {
+		operator, value, parsed := readCondition(scanner)
+		if !parsed {
 			return
 		}
 
-		c := &climate{low: rangeMin, high: rangeMax}
-		for e := 0; e < employees; e++ {
-			op, ok := nextToken()
-			if !ok {
-				return
-			}
+		low, high = updateRange(low, high, operator, value)
 
-			value, ok := nextInt()
-			if !ok {
-				return
-			}
-
-			fmt.Fprintln(out, c.apply(op, value))
+		if low > high {
+			_, _ = fmt.Fprintln(writer, -1)
+			continue
 		}
+
+		_, _ = fmt.Fprintln(writer, low)
 	}
+}
+
+func readInt(scanner *bufio.Scanner) (int, bool) {
+	if !scanner.Scan() {
+		return 0, false
+	}
+
+	var value int
+
+	if _, err := fmt.Sscanf(scanner.Text(), "%d", &value); err != nil {
+		return 0, false
+	}
+
+	return value, true
+}
+
+func readCondition(scanner *bufio.Scanner) (string, int, bool) {
+	if !scanner.Scan() {
+		return "", 0, false
+	}
+
+	operator := scanner.Text()
+
+	if !scanner.Scan() {
+		return "", 0, false
+	}
+
+	var value int
+
+	if _, err := fmt.Sscanf(scanner.Text(), "%d", &value); err != nil {
+		return "", 0, false
+	}
+
+	return operator, value, true
+}
+
+func updateRange(low, high int, operator string, value int) (int, int) {
+	switch operator {
+	case ">=":
+		return max(low, value), high
+	case ">":
+		return max(low, value+1), high
+	case "<=":
+		return low, min(high, value)
+	case "<":
+		return low, min(high, value-1)
+	}
+
+	return low, high
 }

@@ -9,13 +9,10 @@ import (
 const (
 	lowDefault  = 15
 	highDefault = 30
-	bufferSize  = 64 * 1024
-	bufferMax   = 4 * 1024 * 1024
 )
 
 func main() {
-	scanner := bufio.NewScanner(os.Stdin)
-	scanner.Buffer(make([]byte, bufferSize), bufferMax)
+	reader := bufio.NewReader(os.Stdin)
 
 	writer := bufio.NewWriter(os.Stdout)
 
@@ -23,27 +20,32 @@ func main() {
 		_ = writer.Flush()
 	}()
 
-	departments, ok := readInt(scanner)
-	if !ok {
+	var departments int
+
+	if _, err := fmt.Fscan(reader, &departments); err != nil {
 		return
 	}
 
 	for range departments {
-		processDepartment(scanner, writer)
+		processDepartment(reader, writer)
 	}
 }
 
-func processDepartment(scanner *bufio.Scanner, writer *bufio.Writer) {
-	employees, ok := readInt(scanner)
-	if !ok {
+func processDepartment(reader *bufio.Reader, writer *bufio.Writer) {
+	var employees int
+
+	if _, err := fmt.Fscan(reader, &employees); err != nil {
 		return
 	}
 
 	low, high := lowDefault, highDefault
 
 	for range employees {
-		operator, value, parsed := readCondition(scanner)
-		if !parsed {
+		var operator string
+
+		var value int
+
+		if _, err := fmt.Fscan(reader, &operator, &value); err != nil {
 			return
 		}
 
@@ -57,40 +59,6 @@ func processDepartment(scanner *bufio.Scanner, writer *bufio.Writer) {
 
 		_, _ = fmt.Fprintln(writer, low)
 	}
-}
-
-func readInt(scanner *bufio.Scanner) (int, bool) {
-	if !scanner.Scan() {
-		return 0, false
-	}
-
-	var value int
-
-	if _, err := fmt.Sscanf(scanner.Text(), "%d", &value); err != nil {
-		return 0, false
-	}
-
-	return value, true
-}
-
-func readCondition(scanner *bufio.Scanner) (string, int, bool) {
-	if !scanner.Scan() {
-		return "", 0, false
-	}
-
-	operator := scanner.Text()
-
-	if !scanner.Scan() {
-		return "", 0, false
-	}
-
-	var value int
-
-	if _, err := fmt.Sscanf(scanner.Text(), "%d", &value); err != nil {
-		return "", 0, false
-	}
-
-	return operator, value, true
 }
 
 func updateRange(low, high int, operator string, value int) (int, int) {

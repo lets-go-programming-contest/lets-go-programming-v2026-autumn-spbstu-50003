@@ -51,6 +51,7 @@ func processDepartment(scanner *bufio.Scanner, writer *bufio.Writer) {
 
 		if low > high {
 			_, _ = fmt.Fprintln(writer, -1)
+
 			continue
 		}
 

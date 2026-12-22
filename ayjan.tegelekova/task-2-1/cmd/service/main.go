@@ -38,7 +38,7 @@ func (c *climate) apply(op string, value int) int {
 
 func main() {
 	sc := bufio.NewScanner(os.Stdin)
-	sc.Buffer(make(byte, 64*1024), 4*1024*1024)
+	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	sc.Split(bufio.ScanWords)
 
 	nextToken := func() (string, bool) {

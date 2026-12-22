@@ -1,8 +1,8 @@
 package wifi_test
 
 import (
-	mock "github.com/stretchr/testify/mock"
 	wifi "github.com/mdlayher/wifi"
+	mock "github.com/stretchr/testify/mock"
 )
 
 type WiFiHandle struct {

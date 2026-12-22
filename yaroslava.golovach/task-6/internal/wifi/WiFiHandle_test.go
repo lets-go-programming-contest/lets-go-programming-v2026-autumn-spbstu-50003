@@ -21,6 +21,7 @@ func (m *MockWiFiHandle) Interfaces() ([]*wifi.Interface, error) {
 	args := m.Called()
 
 	var ifaces []*wifi.Interface
+
 	if v := args.Get(0); v != nil {
 		typed, ok := v.([]*wifi.Interface)
 		if !ok {

@@ -1,20 +1,57 @@
 package main
 
-import "fmt"
-
-const (
-	LowestTemp  = 15
-	HighestTemp = 30
+import (
+	"errors"
+	"fmt"
 )
 
-type Border struct {
-	Min int
-	Max int
+const (
+	lowestTemp  = 15
+	highestTemp = 30
+	invalidTemp = -1
+)
+
+var errUnknownOperator = errors.New("unknown operator")
+
+type TempController struct {
+	minTemp int
+	maxTemp int
+}
+
+func NewTempController(minLimit, maxLimit int) *TempController {
+	return &TempController{
+		minTemp: minLimit,
+		maxTemp: maxLimit,
+	}
+}
+
+func (tc *TempController) ApplyCondition(sign string, val int) error {
+	switch sign {
+	case ">=":
+		if val > tc.minTemp {
+			tc.minTemp = val
+		}
+	case "<=":
+		if val < tc.maxTemp {
+			tc.maxTemp = val
+		}
+	default:
+		return fmt.Errorf("%w: %s", errUnknownOperator, sign)
+	}
+
+	return nil
+}
+
+func (tc *TempController) OptimalTemp() int {
+	if tc.minTemp > tc.maxTemp {
+		return invalidTemp
+	}
+
+	return tc.minTemp
 }
 
 func main() {
 	var blocks int
-
 	if _, err := fmt.Scan(&blocks); err != nil {
 		fmt.Println("failed to read blocks:", err)
 
@@ -23,17 +60,13 @@ func main() {
 
 	for range blocks {
 		var staffCount int
-
 		if _, err := fmt.Scan(&staffCount); err != nil {
-			fmt.Println("failed to read staff count")
+			fmt.Println("failed to read staff count:", err)
 
 			return
 		}
 
-		bounds := Border{
-			Min: LowestTemp,
-			Max: HighestTemp,
-		}
+		controller := NewTempController(lowestTemp, highestTemp)
 
 		for range staffCount {
 			var (
@@ -42,31 +75,18 @@ func main() {
 			)
 
 			if _, err := fmt.Scan(&sign, &val); err != nil {
-				fmt.Println("failed to read condition")
+				fmt.Println("failed to read condition:", err)
 
 				return
 			}
 
-			switch sign {
-			case ">=":
-				if val > bounds.Min {
-					bounds.Min = val
-				}
-			case "<=":
-				if val < bounds.Max {
-					bounds.Max = val
-				}
-			default:
-				fmt.Println("unknown operator")
+			if err := controller.ApplyCondition(sign, val); err != nil {
+				fmt.Println(err)
 
 				return
 			}
 
-			if bounds.Min > bounds.Max {
-				fmt.Println(-1)
-			} else {
-				fmt.Println(bounds.Min)
-			}
+			fmt.Println(controller.OptimalTemp())
 		}
 	}
 }

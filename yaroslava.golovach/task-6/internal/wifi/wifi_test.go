@@ -11,6 +11,8 @@ import (
 	"yaroslava.golovach/task-6/internal/wifi"
 )
 
+var errInterfaces = errors.New("interfaces failed")
+
 func TestNewWiFiService(t *testing.T) {
 	t.Parallel()
 
@@ -56,15 +58,13 @@ func TestWiFiService_GetAddresses_Empty(t *testing.T) {
 func TestWiFiService_GetAddresses_Error(t *testing.T) {
 	t.Parallel()
 
-	expectedErr := errors.New("interfaces failed")
-
 	mockHandle := &MockWiFiHandle{}
-	mockHandle.On("Interfaces").Return(nil, expectedErr)
+	mockHandle.On("Interfaces").Return(nil, errInterfaces)
 
 	svc := wifi.New(mockHandle)
 	addrs, err := svc.GetAddresses()
 
-	require.ErrorIs(t, err, expectedErr)
+	require.ErrorIs(t, err, errInterfaces)
 	require.Nil(t, addrs)
 	mockHandle.AssertExpectations(t)
 }
@@ -103,15 +103,13 @@ func TestWiFiService_GetNames_Empty(t *testing.T) {
 func TestWiFiService_GetNames_Error(t *testing.T) {
 	t.Parallel()
 
-	expectedErr := errors.New("interfaces failed")
-
 	mockHandle := &MockWiFiHandle{}
-	mockHandle.On("Interfaces").Return(nil, expectedErr)
+	mockHandle.On("Interfaces").Return(nil, errInterfaces)
 
 	svc := wifi.New(mockHandle)
 	names, err := svc.GetNames()
 
-	require.ErrorIs(t, err, expectedErr)
+	require.ErrorIs(t, err, errInterfaces)
 	require.Nil(t, names)
 	mockHandle.AssertExpectations(t)
 }

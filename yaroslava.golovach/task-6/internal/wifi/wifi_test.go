@@ -12,12 +12,16 @@ import (
 )
 
 func TestNewWiFiService(t *testing.T) {
+	t.Parallel()
+
 	mockHandle := &MockWiFiHandle{}
 	svc := wifi.New(mockHandle)
 	require.Equal(t, mockHandle, svc.WiFi)
 }
 
 func TestWiFiService_GetAddresses_Success(t *testing.T) {
+	t.Parallel()
+
 	mac1 := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x55}
 	mac2 := net.HardwareAddr{0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb}
 
@@ -36,6 +40,8 @@ func TestWiFiService_GetAddresses_Success(t *testing.T) {
 }
 
 func TestWiFiService_GetAddresses_Empty(t *testing.T) {
+	t.Parallel()
+
 	mockHandle := &MockWiFiHandle{}
 	mockHandle.On("Interfaces").Return([]*mdwifi.Interface{}, nil)
 
@@ -48,6 +54,8 @@ func TestWiFiService_GetAddresses_Empty(t *testing.T) {
 }
 
 func TestWiFiService_GetAddresses_Error(t *testing.T) {
+	t.Parallel()
+
 	expectedErr := errors.New("interfaces failed")
 
 	mockHandle := &MockWiFiHandle{}
@@ -62,6 +70,8 @@ func TestWiFiService_GetAddresses_Error(t *testing.T) {
 }
 
 func TestWiFiService_GetNames_Success(t *testing.T) {
+	t.Parallel()
+
 	mockHandle := &MockWiFiHandle{}
 	mockHandle.On("Interfaces").Return([]*mdwifi.Interface{
 		{Name: "wlan0"},
@@ -77,6 +87,8 @@ func TestWiFiService_GetNames_Success(t *testing.T) {
 }
 
 func TestWiFiService_GetNames_Empty(t *testing.T) {
+	t.Parallel()
+
 	mockHandle := &MockWiFiHandle{}
 	mockHandle.On("Interfaces").Return([]*mdwifi.Interface{}, nil)
 
@@ -89,6 +101,8 @@ func TestWiFiService_GetNames_Empty(t *testing.T) {
 }
 
 func TestWiFiService_GetNames_Error(t *testing.T) {
+	t.Parallel()
+
 	expectedErr := errors.New("interfaces failed")
 
 	mockHandle := &MockWiFiHandle{}

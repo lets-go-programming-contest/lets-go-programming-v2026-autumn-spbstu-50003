@@ -12,6 +12,8 @@ import (
 )
 
 func TestNewDBService(t *testing.T) {
+	t.Parallel()
+
 	sqlDB, _, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
@@ -21,6 +23,8 @@ func TestNewDBService(t *testing.T) {
 }
 
 func TestDBService_GetNames_Success(t *testing.T) {
+	t.Parallel()
+
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
@@ -41,6 +45,8 @@ func TestDBService_GetNames_Success(t *testing.T) {
 }
 
 func TestDBService_GetNames_Empty(t *testing.T) {
+	t.Parallel()
+
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
@@ -57,11 +63,13 @@ func TestDBService_GetNames_Empty(t *testing.T) {
 }
 
 func TestDBService_GetNames_QueryError(t *testing.T) {
+	t.Parallel()
+
+	expectedErr := errors.New("connection refused")
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
 
-	expectedErr := errors.New("connection refused")
 	mock.ExpectQuery(`^SELECT name FROM users$`).WillReturnError(expectedErr)
 
 	svc := db.New(sqlDB)
@@ -73,6 +81,8 @@ func TestDBService_GetNames_QueryError(t *testing.T) {
 }
 
 func TestDBService_GetNames_ScanError(t *testing.T) {
+	t.Parallel()
+
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
@@ -89,11 +99,13 @@ func TestDBService_GetNames_ScanError(t *testing.T) {
 }
 
 func TestDBService_GetNames_RowsError(t *testing.T) {
+	t.Parallel()
+
+	rowsErr := errors.New("rows iteration failed")
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
 
-	rowsErr := errors.New("rows iteration failed")
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Alice").
 		RowError(0, rowsErr)
@@ -109,6 +121,8 @@ func TestDBService_GetNames_RowsError(t *testing.T) {
 }
 
 func TestDBService_GetUniqueNames_Success(t *testing.T) {
+	t.Parallel()
+
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
@@ -128,11 +142,13 @@ func TestDBService_GetUniqueNames_Success(t *testing.T) {
 }
 
 func TestDBService_GetUniqueNames_QueryError(t *testing.T) {
+	t.Parallel()
+
+	expectedErr := errors.New("query failed")
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
 
-	expectedErr := errors.New("query failed")
 	mock.ExpectQuery(`^SELECT DISTINCT name FROM users$`).WillReturnError(expectedErr)
 
 	svc := db.New(sqlDB)
@@ -144,6 +160,8 @@ func TestDBService_GetUniqueNames_QueryError(t *testing.T) {
 }
 
 func TestDBService_GetUniqueNames_ScanError(t *testing.T) {
+	t.Parallel()
+
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
@@ -160,11 +178,13 @@ func TestDBService_GetUniqueNames_ScanError(t *testing.T) {
 }
 
 func TestDBService_GetUniqueNames_RowsError(t *testing.T) {
+	t.Parallel()
+
+	rowsErr := errors.New("cursor broken")
 	sqlDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer sqlDB.Close()
 
-	rowsErr := errors.New("cursor broken")
 	rows := sqlmock.NewRows([]string{"name"}).
 		AddRow("Alice").
 		RowError(0, rowsErr)

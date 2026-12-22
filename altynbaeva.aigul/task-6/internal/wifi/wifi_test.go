@@ -4,11 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"task-6/internal/wifi"
 	"testing"
 
 	mdlayherwifi "github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
-	"task-6/internal/wifi"
 )
 
 var errInterfaces = errors.New("interfaces error")

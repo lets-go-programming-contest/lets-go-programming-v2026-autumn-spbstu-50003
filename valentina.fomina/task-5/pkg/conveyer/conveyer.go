@@ -9,7 +9,10 @@ import (
 
 const Undefined = "undefined"
 
-var ErrChanNotFound = errors.New("chan not found")
+var (
+	ErrChanNotFound   = errors.New("chan not found")
+	ErrConveyerClosed = errors.New("conveyer is closed")
+)
 
 type ConveyerImpl struct {
 	size      int
@@ -17,6 +20,7 @@ type ConveyerImpl struct {
 	channels  map[string]chan string
 	workers   []func(ctx context.Context) error
 	closeOnce sync.Once
+	closed    chan struct{}
 }
 
 func New(size int) *ConveyerImpl {
@@ -26,6 +30,7 @@ func New(size int) *ConveyerImpl {
 		channels:  make(map[string]chan string),
 		workers:   nil,
 		closeOnce: sync.Once{},
+		closed:    make(chan struct{}),
 	}
 }
 
@@ -45,6 +50,8 @@ func (c *ConveyerImpl) getOrCreateChan(name string) chan string {
 
 func (c *ConveyerImpl) closeAllChannels() {
 	c.closeOnce.Do(func() {
+		close(c.closed)
+
 		c.mu.Lock()
 		defer c.mu.Unlock()
 
@@ -96,8 +103,8 @@ func (c *ConveyerImpl) RegisterSeparator(
 	outputs []string,
 ) {
 	inChan := c.getOrCreateChan(input)
-	outChans := make([]chan string, len(outputs))
 
+	outChans := make([]chan string, len(outputs))
 	for index, name := range outputs {
 		outChans[index] = c.getOrCreateChan(name)
 	}
@@ -157,8 +164,8 @@ func (c *ConveyerImpl) Run(parentCtx context.Context) error {
 	}
 
 	cancel()
-	c.closeAllChannels()
 	<-done
+	c.closeAllChannels()
 
 	if workerErr != nil {
 		return workerErr
@@ -181,9 +188,12 @@ func (c *ConveyerImpl) Send(input string, data string) error {
 		return fmt.Errorf("%w: %s", ErrChanNotFound, input)
 	}
 
-	channel <- data
-
-	return nil
+	select {
+	case <-c.closed:
+		return ErrConveyerClosed
+	case channel <- data:
+		return nil
+	}
 }
 
 func (c *ConveyerImpl) Recv(output string) (string, error) {

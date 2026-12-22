@@ -55,6 +55,7 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 	var readers sync.WaitGroup
 	for _, input := range inputs {
 		readers.Add(1)
+
 		go func() {
 			defer readers.Done()
 
@@ -76,6 +77,7 @@ func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan stri
 	}
 
 	readers.Wait()
+
 	return nil
 }
 

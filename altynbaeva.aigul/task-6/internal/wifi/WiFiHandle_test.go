@@ -1,8 +1,10 @@
 package wifi_test
 
 import (
-	wifi "github.com/mdlayher/wifi"
-	mock "github.com/stretchr/testify/mock"
+	"fmt"
+
+	"github.com/mdlayher/wifi"
+	"github.com/stretchr/testify/mock"
 )
 
 type WiFiHandle struct {
@@ -12,40 +14,31 @@ type WiFiHandle struct {
 func (_m *WiFiHandle) Interfaces() ([]*wifi.Interface, error) {
 	ret := _m.Called()
 
-	if len(ret) == 0 {
-		panic("no return value specified for Interfaces")
-	}
-
 	var r0 []*wifi.Interface
-	var r1 error
-	if rf, ok := ret.Get(0).(func() ([]*wifi.Interface, error)); ok {
-		return rf()
-	}
-	if rf, ok := ret.Get(0).(func() []*wifi.Interface); ok {
-		r0 = rf()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*wifi.Interface)
-		}
+	if ifaceList, ok := ret.Get(0).([]*wifi.Interface); ok {
+		r0 = ifaceList
 	}
 
-	if rf, ok := ret.Get(1).(func() error); ok {
-		r1 = rf()
-	} else {
-		r1 = ret.Error(1)
+	err := ret.Error(1)
+	if err != nil {
+		return r0, fmt.Errorf("mock interfaces: %w", err)
 	}
 
-	return r0, r1
+	return r0, nil
 }
 
-func NewWiFiHandle(t interface {
+type testingT interface {
 	mock.TestingT
-	Cleanup(func())
-}) *WiFiHandle {
-	mock := &WiFiHandle{}
-	mock.Mock.Test(t)
+	Cleanup(fn func())
+}
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+func NewWiFiHandle(t testingT) *WiFiHandle {
+	handle := &WiFiHandle{
+		Mock: mock.Mock{},
+	}
+	handle.Mock.Test(t)
 
-	return mock
+	t.Cleanup(func() { handle.AssertExpectations(t) })
+
+	return handle
 }

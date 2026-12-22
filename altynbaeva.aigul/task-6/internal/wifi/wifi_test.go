@@ -8,7 +8,6 @@ import (
 
 	mdlayherwifi "github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
-
 	"task-6/internal/wifi"
 )
 

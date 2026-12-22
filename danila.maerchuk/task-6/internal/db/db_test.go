@@ -12,102 +12,98 @@ import (
 
 var errDatabase = errors.New("database unavailable")
 
-func TestDBService(t *testing.T) {
+func TestGetNames(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		name   string
-		call   func(db.DBService) ([]string, error)
-		query  string
-		values []string
-	}{
-		{
-			name:   "GetNames",
-			call:   db.DBService.GetNames,
-			query:  "SELECT name FROM users",
-			values: []string{"Alice", "Bob", "Alice"},
-		},
-		{
-			name:   "GetUniqueNames",
-			call:   db.DBService.GetUniqueNames,
-			query:  "SELECT DISTINCT name FROM users",
-			values: []string{"Alice", "Bob"},
-		},
-	}
+	runStringQueryTests(t, db.DBService.GetNames, "SELECT name FROM users", []string{"Alice", "Bob", "Alice"})
+}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+func TestGetUniqueNames(t *testing.T) {
+	t.Parallel()
 
-			t.Run("success", func(t *testing.T) {
-				t.Parallel()
+	runStringQueryTests(
+		t,
+		db.DBService.GetUniqueNames,
+		"SELECT DISTINCT name FROM users",
+		[]string{"Alice", "Bob"},
+	)
+}
 
-				service, query := expectQuery(t, tc.query)
-				rows := sqlmock.NewRows([]string{"name"})
+func runStringQueryTests(
+	t *testing.T,
+	call func(db.DBService) ([]string, error),
+	query string,
+	values []string,
+) {
+	t.Helper()
 
-				for _, v := range tc.values {
-					rows.AddRow(v)
-				}
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
 
-				query.WillReturnRows(rows).RowsWillBeClosed()
+		service, expectedQuery := expectQuery(t, query)
+		rows := sqlmock.NewRows([]string{"name"})
 
-				got, err := tc.call(service)
-				require.NoError(t, err)
-				require.Equal(t, tc.values, got)
-			})
+		for _, v := range values {
+			rows.AddRow(v)
+		}
 
-			t.Run("empty rows", func(t *testing.T) {
-				t.Parallel()
+		expectedQuery.WillReturnRows(rows).RowsWillBeClosed()
 
-				service, query := expectQuery(t, tc.query)
-				rows := sqlmock.NewRows([]string{"name"})
-				query.WillReturnRows(rows).RowsWillBeClosed()
+		got, err := call(service)
+		require.NoError(t, err)
+		require.Equal(t, values, got)
+	})
 
-				got, err := tc.call(service)
-				require.NoError(t, err)
-				require.Empty(t, got)
-			})
+	t.Run("empty rows", func(t *testing.T) {
+		t.Parallel()
 
-			t.Run("query error", func(t *testing.T) {
-				t.Parallel()
+		service, expectedQuery := expectQuery(t, query)
+		rows := sqlmock.NewRows([]string{"name"})
+		expectedQuery.WillReturnRows(rows).RowsWillBeClosed()
 
-				service, query := expectQuery(t, tc.query)
-				query.WillReturnError(errDatabase)
+		got, err := call(service)
+		require.NoError(t, err)
+		require.Empty(t, got)
+	})
 
-				got, err := tc.call(service)
-				require.ErrorIs(t, err, errDatabase)
-				require.Nil(t, got)
-			})
+	t.Run("query error", func(t *testing.T) {
+		t.Parallel()
 
-			t.Run("scan error", func(t *testing.T) {
-				t.Parallel()
+		service, expectedQuery := expectQuery(t, query)
+		expectedQuery.WillReturnError(errDatabase)
 
-				service, query := expectQuery(t, tc.query)
-				rows := sqlmock.NewRows([]string{"name"}).AddRow("Alice").AddRow(nil)
-				query.WillReturnRows(rows).RowsWillBeClosed()
+		got, err := call(service)
+		require.ErrorIs(t, err, errDatabase)
+		require.Nil(t, got)
+	})
 
-				got, err := tc.call(service)
-				require.ErrorContains(t, err, "rows scanning:")
-				require.Nil(t, got)
-			})
+	t.Run("scan error", func(t *testing.T) {
+		t.Parallel()
 
-			t.Run("rows err", func(t *testing.T) {
-				t.Parallel()
+		service, expectedQuery := expectQuery(t, query)
+		rows := sqlmock.NewRows([]string{"name"}).AddRow("Alice").AddRow(nil)
+		expectedQuery.WillReturnRows(rows).RowsWillBeClosed()
 
-				service, query := expectQuery(t, tc.query)
-				rows := sqlmock.NewRows([]string{"name"}).
-					AddRow("Alice").
-					AddRow("Bob").
-					RowError(1, errDatabase)
-				query.WillReturnRows(rows).RowsWillBeClosed()
+		got, err := call(service)
+		require.ErrorContains(t, err, "rows scanning:")
+		require.Nil(t, got)
+	})
 
-				got, err := tc.call(service)
-				require.ErrorIs(t, err, errDatabase)
-				require.ErrorContains(t, err, "rows error:")
-				require.Nil(t, got)
-			})
-		})
-	}
+	t.Run("rows err", func(t *testing.T) {
+		t.Parallel()
+
+		service, expectedQuery := expectQuery(t, query)
+		rows := sqlmock.NewRows([]string{"name"}).
+			AddRow("Alice").
+			AddRow("Bob").
+			RowError(1, errDatabase)
+		expectedQuery.WillReturnRows(rows).RowsWillBeClosed()
+
+		got, err := call(service)
+		require.ErrorIs(t, err, errDatabase)
+		require.ErrorContains(t, err, "rows error:")
+		require.Nil(t, got)
+	})
 }
 
 func expectQuery(t *testing.T, query string) (db.DBService, *sqlmock.ExpectedQuery) {

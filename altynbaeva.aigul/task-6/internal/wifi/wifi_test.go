@@ -6,8 +6,8 @@ import (
 	"net"
 	"testing"
 
-	mdlayherwifi "github.com"
-	"github.com"
+	mdlayherwifi "github.com/mdlayher/wifi"
+	"github.com/stretchr/testify/require"
 
 	"task-6/internal/wifi"
 )

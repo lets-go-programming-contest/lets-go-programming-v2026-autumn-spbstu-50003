@@ -1,23 +1,21 @@
 package db_test
 
 import (
+	"database/sql/driver"
 	"errors"
 	"testing"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
 
-	"test6/internal/db"
+	YOUR_MODULE/internal/db
 )
 
 var (
-	errBoom = errors.New("boom")
-	errIter = errors.New("iteration failed")
+	errQuery = errors.New("query failed")
+	errRows  = errors.New("rows failed")
+	errScan  = errors.New("scan failed")
 )
-
-// пустой regexp совпадает с любым SQL-запросом — не завязываемся на
-// точный текст запроса в канонической реализации
-const query = "."
 
 func TestGetNames(t *testing.T) {
 	t.Parallel()
@@ -26,19 +24,32 @@ func TestGetNames(t *testing.T) {
 		name     string
 		queryErr error
 		rowsErr  error
+		scanNil  bool
+		values   []driver.Value
 		want     []string
 	}{
 		{
-			name: "success",
-			want: []string{"wlan0", "eth0"},
+			name:   "success",
+			values: []driver.Value{"Ivan", "Gena228"},
+			want:   []string{"Ivan", "Gena228"},
+		},
+		{
+			name:   "empty table",
+			values: []driver.Value{},
+			want:   nil,
 		},
 		{
 			name:     "query error",
-			queryErr: errBoom,
+			queryErr: errQuery,
 		},
 		{
-			name:    "rows iteration error",
-			rowsErr: errIter,
+			name:    "scan error",
+			values:  []driver.Value{nil},
+			scanNil: true,
+		},
+		{
+			name:    "rows error",
+			rowsErr: errRows,
 		},
 	}
 
@@ -48,37 +59,43 @@ func TestGetNames(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			sqlDB, mock, err := sqlmock.New()
+			mockDB, mock, err := sqlmock.New()
 			require.NoError(t, err)
 
-			defer sqlDB.Close()
+			defer mockDB.Close()
 
-			sqlRows := mock.NewRows([]string{"name"})
-
-			for _, n := range tc.want {
-				sqlRows.AddRow(n)
-			}
-
-			if tc.rowsErr != nil {
-				sqlRows.AddRow("broken")
-				sqlRows.RowError(len(tc.want), tc.rowsErr)
-			}
-
-			expectation := mock.ExpectQuery(query)
+			expectation := mock.ExpectQuery("SELECT name FROM users")
 
 			if tc.queryErr != nil {
 				expectation.WillReturnError(tc.queryErr)
 			} else {
-				expectation.WillReturnRows(sqlRows)
+				rows := sqlmock.NewRows([]string{"name"})
+
+				for _, v := range tc.values {
+					rows.AddRow(v)
+				}
+
+				switch {
+				case tc.scanNil:
+					rows.RowError(0, errScan)
+				case tc.rowsErr != nil:
+					rows.RowError(len(tc.values), errRows)
+				}
+
+				expectation.WillReturnRows(rows)
 			}
 
-			got, err := db.GetNames(sqlDB)
+			dbService := db.New(mockDB)
+			got, err := dbService.GetNames()
 
 			switch {
 			case tc.queryErr != nil:
 				require.ErrorIs(t, err, tc.queryErr)
 			case tc.rowsErr != nil:
 				require.ErrorIs(t, err, tc.rowsErr)
+			case tc.scanNil:
+				require.Error(t, err)
+				require.Nil(t, got)
 			default:
 				require.NoError(t, err)
 				require.Equal(t, tc.want, got)
@@ -94,19 +111,32 @@ func TestGetUniqueNames(t *testing.T) {
 		name     string
 		queryErr error
 		rowsErr  error
+		scanNil  bool
+		values   []driver.Value
 		want     []string
 	}{
 		{
-			name: "success",
-			want: []string{"wlan0", "eth0"},
+			name:   "success with distinct",
+			values: []driver.Value{"Ivan", "Ivan", "Gena228"},
+			want:   []string{"Ivan", "Ivan", "Gena228"},
+		},
+		{
+			name:   "empty table",
+			values: []driver.Value{},
+			want:   nil,
 		},
 		{
 			name:     "query error",
-			queryErr: errBoom,
+			queryErr: errQuery,
 		},
 		{
-			name:    "rows iteration error",
-			rowsErr: errIter,
+			name:    "scan error",
+			values:  []driver.Value{nil},
+			scanNil: true,
+		},
+		{
+			name:    "rows error",
+			rowsErr: errRows,
 		},
 	}
 
@@ -116,37 +146,43 @@ func TestGetUniqueNames(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			sqlDB, mock, err := sqlmock.New()
+			mockDB, mock, err := sqlmock.New()
 			require.NoError(t, err)
 
-			defer sqlDB.Close()
+			defer mockDB.Close()
 
-			sqlRows := mock.NewRows([]string{"name"})
-
-			for _, n := range tc.want {
-				sqlRows.AddRow(n)
-			}
-
-			if tc.rowsErr != nil {
-				sqlRows.AddRow("broken")
-				sqlRows.RowError(len(tc.want), tc.rowsErr)
-			}
-
-			expectation := mock.ExpectQuery(query)
+			expectation := mock.ExpectQuery("SELECT DISTINCT name FROM users")
 
 			if tc.queryErr != nil {
 				expectation.WillReturnError(tc.queryErr)
 			} else {
-				expectation.WillReturnRows(sqlRows)
+				rows := sqlmock.NewRows([]string{"name"})
+
+				for _, v := range tc.values {
+					rows.AddRow(v)
+				}
+
+				switch {
+				case tc.scanNil:
+					rows.RowError(0, errScan)
+				case tc.rowsErr != nil:
+					rows.RowError(len(tc.values), errRows)
+				}
+
+				expectation.WillReturnRows(rows)
 			}
 
-			got, err := db.GetUniqueNames(sqlDB)
+			dbService := db.New(mockDB)
+			got, err := dbService.GetUniqueNames()
 
 			switch {
 			case tc.queryErr != nil:
 				require.ErrorIs(t, err, tc.queryErr)
 			case tc.rowsErr != nil:
 				require.ErrorIs(t, err, tc.rowsErr)
+			case tc.scanNil:
+				require.Error(t, err)
+				require.Nil(t, got)
 			default:
 				require.NoError(t, err)
 				require.Equal(t, tc.want, got)
@@ -154,3 +190,4 @@ func TestGetUniqueNames(t *testing.T) {
 		})
 	}
 }
+

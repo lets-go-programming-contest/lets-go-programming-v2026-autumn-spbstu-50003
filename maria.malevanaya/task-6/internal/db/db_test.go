@@ -4,16 +4,20 @@ import (
 	"errors"
 	"testing"
 
-	"task-6/internal/db"
-
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
+	"github.com/winkttt/task-6/internal/db"
 )
 
 const (
 	nameColumn = "name"
 	firstName  = "Alice"
 	secondName = "Maria"
+)
+
+var (
+	errDatabaseUnavailable = errors.New("database unavailable")
+	errReadRow             = errors.New("cannot read row")
 )
 
 type databaseFixture struct {
@@ -110,13 +114,13 @@ func checkNames(
 		t.Parallel()
 
 		fixture := createDatabase(t)
-		dbErr := errors.New("database unavailable")
 
-		fixture.mock.ExpectQuery(query).WillReturnError(dbErr)
+		fixture.mock.ExpectQuery(query).
+			WillReturnError(errDatabaseUnavailable)
 
 		result, err := method(fixture.service)
 
-		require.ErrorIs(t, err, dbErr)
+		require.ErrorIs(t, err, errDatabaseUnavailable)
 		require.ErrorContains(t, err, "db query")
 		require.Nil(t, result)
 	})
@@ -140,18 +144,17 @@ func checkNames(
 		t.Parallel()
 
 		fixture := createDatabase(t)
-		rowErr := errors.New("cannot read row")
 
 		rows := sqlmock.NewRows([]string{nameColumn}).
 			AddRow(firstName).
 			AddRow(secondName).
-			RowError(1, rowErr)
+			RowError(1, errReadRow)
 
 		fixture.mock.ExpectQuery(query).WillReturnRows(rows)
 
 		result, err := method(fixture.service)
 
-		require.ErrorIs(t, err, rowErr)
+		require.ErrorIs(t, err, errReadRow)
 		require.ErrorContains(t, err, "rows error")
 		require.Nil(t, result)
 	})

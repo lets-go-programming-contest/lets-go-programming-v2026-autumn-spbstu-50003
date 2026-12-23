@@ -1,4 +1,4 @@
-module task-6
+module github.com/winkttt/task-6
 
 go 1.22
 

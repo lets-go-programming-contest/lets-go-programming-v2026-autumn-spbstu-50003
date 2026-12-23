@@ -5,16 +5,17 @@ import (
 	"net"
 	"testing"
 
-	"task-6/internal/wifi"
-
 	mdwifi "github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
+	"github.com/winkttt/task-6/internal/wifi"
 )
 
 const (
 	firstInterface  = "wlan0"
 	secondInterface = "wlan1"
 )
+
+var errNetworkUnavailable = errors.New("network unavailable")
 
 type wifiScenario struct {
 	name      string
@@ -63,7 +64,7 @@ func scenarios() []wifiScenario {
 		},
 		{
 			name:    "interfaces_error",
-			failure: errors.New("network unavailable"),
+			failure: errNetworkUnavailable,
 		},
 	}
 }

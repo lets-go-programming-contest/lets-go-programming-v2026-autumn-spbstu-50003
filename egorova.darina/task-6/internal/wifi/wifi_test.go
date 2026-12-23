@@ -56,7 +56,6 @@ func TestGetAddresses(t *testing.T) {
 			err:  errInterfaces,
 		},
 	}
-
 	for _, tc := range testCases {
 
 		t.Run(tc.name, func(t *testing.T) {
@@ -104,7 +103,6 @@ func TestGetNames(t *testing.T) {
 			err:  errInterfaces,
 		},
 	}
-
 	for _, tc := range testCases {
 
 		t.Run(tc.name, func(t *testing.T) {

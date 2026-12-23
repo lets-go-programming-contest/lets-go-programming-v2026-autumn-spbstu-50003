@@ -11,6 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const (
+	firstInterface  = "wlan0"
+	secondInterface = "wlan1"
+)
+
 type wifiScenario struct {
 	name      string
 	devices   []*mdwifi.Interface
@@ -34,19 +39,21 @@ func scenarios() []wifiScenario {
 			devices: []*mdwifi.Interface{
 				{
 					Index:        1,
-					Name:         "wlan0",
+					Name:         firstInterface,
 					HardwareAddr: firstMAC,
 				},
 				{
 					Index:        2,
-					Name:         "wlan1",
+					Name:         secondInterface,
 					HardwareAddr: secondMAC,
 				},
 			},
 			addresses: []net.HardwareAddr{
 				firstMAC, secondMAC,
 			},
-			names: []string{"wlan0", "wlan1"},
+			names: []string{
+				firstInterface, secondInterface,
+			},
 		},
 		{
 			name:      "no_interfaces",
@@ -77,8 +84,12 @@ func createWiFiService(
 }
 
 func TestGetAddresses(t *testing.T) {
+	t.Parallel()
+
 	for _, scenario := range scenarios() {
 		t.Run(scenario.name, func(t *testing.T) {
+			t.Parallel()
+
 			service := createWiFiService(t, scenario)
 
 			result, err := service.GetAddresses()
@@ -90,8 +101,12 @@ func TestGetAddresses(t *testing.T) {
 }
 
 func TestGetNames(t *testing.T) {
+	t.Parallel()
+
 	for _, scenario := range scenarios() {
 		t.Run(scenario.name, func(t *testing.T) {
+			t.Parallel()
+
 			service := createWiFiService(t, scenario)
 
 			result, err := service.GetNames()

@@ -3,6 +3,7 @@ package conveyer
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 
 	"golang.org/x/sync/errgroup"
@@ -124,7 +125,11 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	c.mutex.Unlock()
 
-	return runError
+	if runError != nil {
+		return fmt.Errorf("conveyer run failed: %w", runError)
+	}
+
+	return nil
 }
 
 func (c *Conveyer) Send(input string, data string) error {

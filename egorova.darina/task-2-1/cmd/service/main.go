@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -35,15 +36,12 @@ func main() {
 			}
 
 			if minTemp <= maxTemp {
-				output.WriteString(fmt.Sprint(minTemp))
+				output.WriteString(strconv.Itoa(minTemp) + "\n")
 			} else {
-				output.WriteString("-1")
+				output.WriteString("-1\n")
 			}
-
-			output.WriteString(" ")
 		}
 	}
 
-	result := strings.TrimSpace(output.String())
-	fmt.Println(result)
+	fmt.Print(output.String())
 }

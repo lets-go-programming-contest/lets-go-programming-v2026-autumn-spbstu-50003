@@ -8,7 +8,7 @@ import (
 	"github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
 
-	YOUR_MODULE/internal/wifi
+	"github.com/egorova.darina/task-6/internal/wifi"
 )
 
 var errInterfaces = errors.New("interfaces failed")
@@ -31,9 +31,6 @@ func TestGetAddresses(t *testing.T) {
 	mac2, err := net.ParseMAC("66:77:88:99:aa:bb")
 	require.NoError(t, err)
 
-	iface1 := &wifi.Interface{Name: "wlan0", HardwareAddr: mac1}
-	iface2 := &wifi.Interface{Name: "wlan1", HardwareAddr: mac2}
-
 	testCases := []struct {
 		name   string
 		ifaces []*wifi.Interface
@@ -41,13 +38,17 @@ func TestGetAddresses(t *testing.T) {
 		want   []net.HardwareAddr
 	}{
 		{
-			name:   "success",
-			ifaces: []*wifi.Interface{iface1, iface2},
-			want:   []net.HardwareAddr{mac1, mac2},
+			name: "success",
+			ifaces: []*wifi.Interface{
+				{Name: "wlan0", HardwareAddr: mac1},
+				{Name: "wlan1", HardwareAddr: mac2},
+			},
+			want: []net.HardwareAddr{mac1, mac2},
 		},
 		{
-			name: "empty",
-			want: []net.HardwareAddr{},
+			name:   "no interfaces",
+			ifaces: []*wifi.Interface{},
+			want:   []net.HardwareAddr{},
 		},
 		{
 			name: "interfaces error",
@@ -79,9 +80,6 @@ func TestGetAddresses(t *testing.T) {
 func TestGetNames(t *testing.T) {
 	t.Parallel()
 
-	iface1 := &wifi.Interface{Name: "wlan0"}
-	iface2 := &wifi.Interface{Name: "wlan1"}
-
 	testCases := []struct {
 		name   string
 		ifaces []*wifi.Interface
@@ -89,13 +87,17 @@ func TestGetNames(t *testing.T) {
 		want   []string
 	}{
 		{
-			name:   "success",
-			ifaces: []*wifi.Interface{iface1, iface2},
-			want:   []string{"wlan0", "wlan1"},
+			name: "success",
+			ifaces: []*wifi.Interface{
+				{Name: "wlan0"},
+				{Name: "wlan1"},
+			},
+			want: []string{"wlan0", "wlan1"},
 		},
 		{
-			name: "empty",
-			want: []string{},
+			name:   "no interfaces",
+			ifaces: []*wifi.Interface{},
+			want:   []string{},
 		},
 		{
 			name: "interfaces error",

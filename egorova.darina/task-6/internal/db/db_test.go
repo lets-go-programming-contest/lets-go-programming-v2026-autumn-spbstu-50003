@@ -52,7 +52,6 @@ func TestGetNames(t *testing.T) {
 			rowsErr: errRows,
 		},
 	}
-
 	for _, tc := range testCases {
 
 		t.Run(tc.name, func(t *testing.T) {
@@ -136,7 +135,6 @@ func TestGetUniqueNames(t *testing.T) {
 			rowsErr: errRows,
 		},
 	}
-
 	for _, tc := range testCases {
 
 		t.Run(tc.name, func(t *testing.T) {

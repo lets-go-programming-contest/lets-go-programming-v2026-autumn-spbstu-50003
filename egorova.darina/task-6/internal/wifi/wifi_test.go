@@ -5,19 +5,20 @@ import (
 	"net"
 	"testing"
 
+	"github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
 
-	"test6/internal/wifi"
+	YOUR_MODULE/internal/wifi
 )
 
-var errBoom = errors.New("boom")
+var errInterfaces = errors.New("interfaces failed")
 
 type fakeWiFiHandle struct {
-	ifaces []*net.Interface
+	ifaces []*wifi.Interface
 	err    error
 }
 
-func (h fakeWiFiHandle) Interfaces() ([]*net.Interface, error) {
+func (h fakeWiFiHandle) Interfaces() ([]*wifi.Interface, error) {
 	return h.ifaces, h.err
 }
 
@@ -30,22 +31,27 @@ func TestGetAddresses(t *testing.T) {
 	mac2, err := net.ParseMAC("66:77:88:99:aa:bb")
 	require.NoError(t, err)
 
+	iface1 := &wifi.Interface{Name: "wlan0", HardwareAddr: mac1}
+	iface2 := &wifi.Interface{Name: "wlan1", HardwareAddr: mac2}
+
 	testCases := []struct {
 		name   string
-		handle fakeWiFiHandle
-		want   any
+		ifaces []*wifi.Interface
+		err    error
+		want   []net.HardwareAddr
 	}{
 		{
-			name: "success",
-			handle: fakeWiFiHandle{ifaces: []*net.Interface{
-				{Name: "wlan0", HardwareAddr: mac1},
-				{Name: "eth0", HardwareAddr: mac2},
-			}},
-			want: []net.HardwareAddr{mac1, mac2},
+			name:   "success",
+			ifaces: []*wifi.Interface{iface1, iface2},
+			want:   []net.HardwareAddr{mac1, mac2},
 		},
 		{
-			name:   "handle error",
-			handle: fakeWiFiHandle{err: errBoom},
+			name: "empty",
+			want: []net.HardwareAddr{},
+		},
+		{
+			name: "interfaces error",
+			err:  errInterfaces,
 		},
 	}
 
@@ -55,19 +61,17 @@ func TestGetAddresses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := wifi.GetAddresses(tc.handle)
+			service := wifi.New(fakeWiFiHandle{ifaces: tc.ifaces, err: tc.err})
+			got, err := service.GetAddresses()
 
-			if tc.handle.err != nil {
-				require.ErrorIs(t, err, tc.handle.err)
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
 
 				return
 			}
 
 			require.NoError(t, err)
-
-			want, ok := tc.want.([]net.HardwareAddr)
-			require.True(t, ok)
-			require.Equal(t, want, got)
+			require.Equal(t, tc.want, got)
 		})
 	}
 }
@@ -75,22 +79,27 @@ func TestGetAddresses(t *testing.T) {
 func TestGetNames(t *testing.T) {
 	t.Parallel()
 
+	iface1 := &wifi.Interface{Name: "wlan0"}
+	iface2 := &wifi.Interface{Name: "wlan1"}
+
 	testCases := []struct {
 		name   string
-		handle fakeWiFiHandle
-		want   any
+		ifaces []*wifi.Interface
+		err    error
+		want   []string
 	}{
 		{
-			name: "success",
-			handle: fakeWiFiHandle{ifaces: []*net.Interface{
-				{Name: "wlan0"},
-				{Name: "eth0"},
-			}},
-			want: []string{"wlan0", "eth0"},
+			name:   "success",
+			ifaces: []*wifi.Interface{iface1, iface2},
+			want:   []string{"wlan0", "wlan1"},
 		},
 		{
-			name:   "handle error",
-			handle: fakeWiFiHandle{err: errBoom},
+			name: "empty",
+			want: []string{},
+		},
+		{
+			name: "interfaces error",
+			err:  errInterfaces,
 		},
 	}
 
@@ -100,19 +109,17 @@ func TestGetNames(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := wifi.GetNames(tc.handle)
+			service := wifi.New(fakeWiFiHandle{ifaces: tc.ifaces, err: tc.err})
+			got, err := service.GetNames()
 
-			if tc.handle.err != nil {
-				require.ErrorIs(t, err, tc.handle.err)
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
 
 				return
 			}
 
 			require.NoError(t, err)
-
-			want, ok := tc.want.([]string)
-			require.True(t, ok)
-			require.Equal(t, want, got)
+			require.Equal(t, tc.want, got)
 		})
 	}
 }

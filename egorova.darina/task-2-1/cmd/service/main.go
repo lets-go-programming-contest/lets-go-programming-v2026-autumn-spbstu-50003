@@ -14,7 +14,9 @@ func main() {
 
 		for range employees {
 			var sign string
+
 			var temperature int
+
 			_, _ = fmt.Scan(&sign, &temperature)
 
 			if sign == ">=" {

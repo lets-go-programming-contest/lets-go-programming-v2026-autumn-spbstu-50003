@@ -3,10 +3,16 @@ package db_test
 import (
 	"errors"
 	"reflect"
+	"task-6/internal/db"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
-	"task-6/internal/db"
+)
+
+const (
+	colName   = "name"
+	nameAlice = "alice"
+	nameBob   = "bob"
 )
 
 var errBoom = errors.New("boom")
@@ -27,7 +33,7 @@ func TestDBService(t *testing.T) {
 
 	returnRows := func(query string, values ...string) func(sqlmock.Sqlmock) {
 		return func(sqlMock sqlmock.Sqlmock) {
-			rows := sqlmock.NewRows([]string{"name"})
+			rows := sqlmock.NewRows([]string{colName})
 
 			for _, value := range values {
 				rows.AddRow(value)
@@ -39,7 +45,7 @@ func TestDBService(t *testing.T) {
 
 	returnNull := func(query string) func(sqlmock.Sqlmock) {
 		return func(sqlMock sqlmock.Sqlmock) {
-			rows := sqlmock.NewRows([]string{"name"}).AddRow(nil)
+			rows := sqlmock.NewRows([]string{colName}).AddRow(nil)
 
 			sqlMock.ExpectQuery(query).WillReturnRows(rows)
 		}
@@ -51,9 +57,9 @@ func TestDBService(t *testing.T) {
 
 	returnIterationError := func(query string) func(sqlmock.Sqlmock) {
 		return func(sqlMock sqlmock.Sqlmock) {
-			rows := sqlmock.NewRows([]string{"name"}).
-				AddRow("alice").
-				AddRow("bob").
+			rows := sqlmock.NewRows([]string{colName}).
+				AddRow(nameAlice).
+				AddRow(nameBob).
 				RowError(1, errBoom)
 
 			sqlMock.ExpectQuery(query).WillReturnRows(rows)
@@ -63,51 +69,59 @@ func TestDBService(t *testing.T) {
 	testCases := []tableCase{
 		{
 			name:      "GetNames: success",
-			setup:     returnRows(queryNames, "alice", "bob", "alice"),
+			setup:     returnRows(queryNames, nameAlice, nameBob, nameAlice),
 			call:      func(service db.DBService) ([]string, error) { return service.GetNames() },
-			wantNames: []string{"alice", "bob", "alice"},
+			wantNames: []string{nameAlice, nameBob, nameAlice},
+			wantErr:   false,
 		},
 		{
 			name:      "GetUniqueNames: success",
-			setup:     returnRows(queryUnique, "alice", "bob", "alice"),
+			setup:     returnRows(queryUnique, nameAlice, nameBob, nameAlice),
 			call:      func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
-			wantNames: []string{"alice", "bob", "alice"},
+			wantNames: []string{nameAlice, nameBob, nameAlice},
+			wantErr:   false,
 		},
 		{
-			name:    "GetNames: query error",
-			setup:   returnError,
-			call:    func(service db.DBService) ([]string, error) { return service.GetNames() },
-			wantErr: true,
+			name:      "GetNames: query error",
+			setup:     returnError,
+			call:      func(service db.DBService) ([]string, error) { return service.GetNames() },
+			wantNames: nil,
+			wantErr:   true,
 		},
 		{
-			name:    "GetUniqueNames: query error",
-			setup:   returnError,
-			call:    func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
-			wantErr: true,
+			name:      "GetUniqueNames: query error",
+			setup:     returnError,
+			call:      func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
+			wantNames: nil,
+			wantErr:   true,
 		},
 		{
-			name:    "GetNames: scan error",
-			setup:   returnNull(queryNames),
-			call:    func(service db.DBService) ([]string, error) { return service.GetNames() },
-			wantErr: true,
+			name:      "GetNames: scan error",
+			setup:     returnNull(queryNames),
+			call:      func(service db.DBService) ([]string, error) { return service.GetNames() },
+			wantNames: nil,
+			wantErr:   true,
 		},
 		{
-			name:    "GetUniqueNames: scan error",
-			setup:   returnNull(queryUnique),
-			call:    func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
-			wantErr: true,
+			name:      "GetUniqueNames: scan error",
+			setup:     returnNull(queryUnique),
+			call:      func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
+			wantNames: nil,
+			wantErr:   true,
 		},
 		{
-			name:    "GetNames: iteration error",
-			setup:   returnIterationError(queryNames),
-			call:    func(service db.DBService) ([]string, error) { return service.GetNames() },
-			wantErr: true,
+			name:      "GetNames: iteration error",
+			setup:     returnIterationError(queryNames),
+			call:      func(service db.DBService) ([]string, error) { return service.GetNames() },
+			wantNames: nil,
+			wantErr:   true,
 		},
 		{
-			name:    "GetUniqueNames: iteration error",
-			setup:   returnIterationError(queryUnique),
-			call:    func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
-			wantErr: true,
+			name:      "GetUniqueNames: iteration error",
+			setup:     returnIterationError(queryUnique),
+			call:      func(service db.DBService) ([]string, error) { return service.GetUniqueNames() },
+			wantNames: nil,
+			wantErr:   true,
 		},
 	}
 
@@ -145,7 +159,8 @@ func TestDBService(t *testing.T) {
 				t.Fatalf("names: got %v, want %v", names, testCase.wantNames)
 			}
 
-			if errExpect := sqlMock.ExpectationsWereMet(); errExpect != nil {
+			errExpect := sqlMock.ExpectationsWereMet()
+			if errExpect != nil {
 				t.Fatalf("expectations: %v", errExpect)
 			}
 		})

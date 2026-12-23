@@ -141,6 +141,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 			if err := handler(ctx); err != nil {
 				firstError.Do(func() {
 					handlerErr = err
+
 					cancel()
 				})
 			}

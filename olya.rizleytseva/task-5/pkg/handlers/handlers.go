@@ -71,18 +71,18 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 }
 
 func MultiplexerFunc(ctx context.Context, inputs []chan string, output chan string) error {
-	var wg sync.WaitGroup
+	var readersGroup sync.WaitGroup
 
 	for _, inStream := range inputs {
-		wg.Add(1)
+		readersGroup.Add(1)
 
 		go func(src chan string) {
-			defer wg.Done()
+			defer readersGroup.Done()
 			forwardStream(ctx, src, output)
 		}(inStream)
 	}
 
-	wg.Wait()
+	readersGroup.Wait()
 
 	return nil
 }

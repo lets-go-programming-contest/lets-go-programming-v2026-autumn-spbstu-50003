@@ -29,34 +29,38 @@ type Conveyer struct {
 
 func New(size int) *Conveyer {
 	return &Conveyer{
-		capacity: size,
-		chans:    make(map[string]chan string),
-		jobs:     make([]stageJob, 0),
-		doneCh:   make(chan struct{}),
+		capacity:      size,
+		lock:          sync.RWMutex{},
+		chans:         make(map[string]chan string),
+		jobs:          make([]stageJob, 0),
+		started:       false,
+		doneCh:        make(chan struct{}),
+		stopOnce:      sync.Once{},
+		activeSenders: sync.WaitGroup{},
 	}
 }
 
-func (c *Conveyer) ensureChan(id string) chan string {
-	stream, ok := c.chans[id]
-	if !ok {
+func (c *Conveyer) ensureChan(chanID string) chan string {
+	stream, exists := c.chans[chanID]
+	if !exists {
 		stream = make(chan string, c.capacity)
-		c.chans[id] = stream
+		c.chans[chanID] = stream
 	}
 
 	return stream
 }
 
-func (c *Conveyer) ensureChanList(ids []string) []chan string {
-	streams := make([]chan string, len(ids))
-	for index, id := range ids {
-		streams[index] = c.ensureChan(id)
+func (c *Conveyer) ensureChanList(chanIDs []string) []chan string {
+	streams := make([]chan string, len(chanIDs))
+	for index, chanID := range chanIDs {
+		streams[index] = c.ensureChan(chanID)
 	}
 
 	return streams
 }
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(ctx context.Context, input chan string, output chan string) error,
+	handlerFn func(ctx context.Context, input chan string, output chan string) error,
 	input string,
 	output string,
 ) {
@@ -71,12 +75,12 @@ func (c *Conveyer) RegisterDecorator(
 	dst := c.ensureChan(output)
 
 	c.jobs = append(c.jobs, func(ctx context.Context) error {
-		return fn(ctx, src, dst)
+		return handlerFn(ctx, src, dst)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	handlerFn func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
@@ -91,12 +95,12 @@ func (c *Conveyer) RegisterMultiplexer(
 	dst := c.ensureChan(output)
 
 	c.jobs = append(c.jobs, func(ctx context.Context) error {
-		return fn(ctx, srcs, dst)
+		return handlerFn(ctx, srcs, dst)
 	})
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	handlerFn func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
@@ -111,7 +115,7 @@ func (c *Conveyer) RegisterSeparator(
 	dsts := c.ensureChanList(outputs)
 
 	c.jobs = append(c.jobs, func(ctx context.Context) error {
-		return fn(ctx, src, dsts)
+		return handlerFn(ctx, src, dsts)
 	})
 }
 
@@ -132,16 +136,16 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	defer cancel()
 
 	var (
-		wg       sync.WaitGroup
-		errOnce  sync.Once
-		firstErr error
+		workersGroup sync.WaitGroup
+		errOnce      sync.Once
+		firstErr     error
 	)
 
 	for _, job := range jobsCopy {
-		wg.Add(1)
+		workersGroup.Add(1)
 
 		go func(currentJob stageJob) {
-			defer wg.Done()
+			defer workersGroup.Done()
 
 			if err := currentJob(runCtx); err != nil {
 				errOnce.Do(func() {
@@ -154,7 +158,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	<-runCtx.Done()
 	c.stopConveyer()
-	wg.Wait()
+	workersGroup.Wait()
 
 	return firstErr
 }
@@ -177,8 +181,8 @@ func (c *Conveyer) stopConveyer() {
 
 func (c *Conveyer) Send(input string, data string) error {
 	c.lock.RLock()
-	stream, ok := c.chans[input]
-	if !ok {
+	stream, exists := c.chans[input]
+	if !exists {
 		c.lock.RUnlock()
 
 		return ErrChanNotFound
@@ -206,10 +210,10 @@ func (c *Conveyer) Send(input string, data string) error {
 
 func (c *Conveyer) Recv(output string) (string, error) {
 	c.lock.RLock()
-	stream, ok := c.chans[output]
+	stream, exists := c.chans[output]
 	c.lock.RUnlock()
 
-	if !ok {
+	if !exists {
 		return "", ErrChanNotFound
 	}
 

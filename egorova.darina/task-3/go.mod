@@ -1,4 +1,4 @@
-module github.com/egorova.darina/task-1
+module github.com/egorova.darina/task-3
 
 go 1.22.7
 

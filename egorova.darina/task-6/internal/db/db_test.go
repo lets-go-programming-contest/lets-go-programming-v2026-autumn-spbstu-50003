@@ -8,13 +8,12 @@ import (
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
 
-	YOUR_MODULE/internal/db
+	"github.com/egorova.darina/task-6/internal/db"
 )
 
 var (
 	errQuery = errors.New("query failed")
 	errRows  = errors.New("rows failed")
-	errScan  = errors.New("scan failed")
 )
 
 func TestGetNames(t *testing.T) {
@@ -75,11 +74,12 @@ func TestGetNames(t *testing.T) {
 					rows.AddRow(v)
 				}
 
-				switch {
-				case tc.scanNil:
-					rows.RowError(0, errScan)
-				case tc.rowsErr != nil:
-					rows.RowError(len(tc.values), errRows)
+				if tc.scanNil {
+					rows.RowError(0, errRows)
+				}
+
+				if tc.rowsErr != nil {
+					rows.RowError(len(tc.values), tc.rowsErr)
 				}
 
 				expectation.WillReturnRows(rows)
@@ -91,11 +91,11 @@ func TestGetNames(t *testing.T) {
 			switch {
 			case tc.queryErr != nil:
 				require.ErrorIs(t, err, tc.queryErr)
-			case tc.rowsErr != nil:
-				require.ErrorIs(t, err, tc.rowsErr)
 			case tc.scanNil:
 				require.Error(t, err)
 				require.Nil(t, got)
+			case tc.rowsErr != nil:
+				require.ErrorIs(t, err, tc.rowsErr)
 			default:
 				require.NoError(t, err)
 				require.Equal(t, tc.want, got)
@@ -116,7 +116,7 @@ func TestGetUniqueNames(t *testing.T) {
 		want     []string
 	}{
 		{
-			name:   "success with distinct",
+			name:   "success",
 			values: []driver.Value{"Ivan", "Ivan", "Gena228"},
 			want:   []string{"Ivan", "Ivan", "Gena228"},
 		},
@@ -162,11 +162,12 @@ func TestGetUniqueNames(t *testing.T) {
 					rows.AddRow(v)
 				}
 
-				switch {
-				case tc.scanNil:
-					rows.RowError(0, errScan)
-				case tc.rowsErr != nil:
-					rows.RowError(len(tc.values), errRows)
+				if tc.scanNil {
+					rows.RowError(0, errRows)
+				}
+
+				if tc.rowsErr != nil {
+					rows.RowError(len(tc.values), tc.rowsErr)
 				}
 
 				expectation.WillReturnRows(rows)
@@ -178,11 +179,11 @@ func TestGetUniqueNames(t *testing.T) {
 			switch {
 			case tc.queryErr != nil:
 				require.ErrorIs(t, err, tc.queryErr)
-			case tc.rowsErr != nil:
-				require.ErrorIs(t, err, tc.rowsErr)
 			case tc.scanNil:
 				require.Error(t, err)
 				require.Nil(t, got)
+			case tc.rowsErr != nil:
+				require.ErrorIs(t, err, tc.rowsErr)
 			default:
 				require.NoError(t, err)
 				require.Equal(t, tc.want, got)
@@ -190,4 +191,3 @@ func TestGetUniqueNames(t *testing.T) {
 		})
 	}
 }
-

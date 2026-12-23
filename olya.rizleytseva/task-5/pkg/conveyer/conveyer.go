@@ -150,6 +150,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 			if err := currentJob(runCtx); err != nil {
 				errOnce.Do(func() {
 					firstErr = err
+
 					cancel()
 				})
 			}
@@ -181,6 +182,7 @@ func (c *Conveyer) stopConveyer() {
 
 func (c *Conveyer) Send(input string, data string) error {
 	c.lock.RLock()
+
 	stream, exists := c.chans[input]
 	if !exists {
 		c.lock.RUnlock()

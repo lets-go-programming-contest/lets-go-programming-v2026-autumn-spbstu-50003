@@ -3,8 +3,8 @@ package main
 import (
 	"flag"
 
-	"example.com/egorova.darina/task-3/internal/config"
-	"example.com/egorova.darina/task-3/internal/currency"
+	"github.com/egorova.darina/task-3/internal/config"
+	"github.com/egorova.darina/task-3/internal/currency"
 )
 
 func main() {

@@ -11,6 +11,8 @@ import (
 	"task-6/internal/wifi"
 )
 
+var errBoom = errors.New("boom")
+
 type fakeWiFi struct {
 	ifaces []*wifilib.Interface
 	err    error
@@ -21,6 +23,7 @@ func (fake fakeWiFi) Interfaces() ([]*wifilib.Interface, error) {
 }
 
 func TestWiFiServiceGetNames(t *testing.T) {
+	t.Parallel()
 	firstMAC := net.HardwareAddr{0x10, 0x20, 0x30, 0x40, 0x50, 0x60}
 	secondMAC := net.HardwareAddr{0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}
 
@@ -42,15 +45,14 @@ func TestWiFiServiceGetNames(t *testing.T) {
 		},
 		{
 			name:    "GetNames: interfaces error",
-			service: wifi.New(fakeWiFi{err: errors.New("boom")}),
+			service: wifi.New(fakeWiFi{err: errBoom}),
 			wantErr: true,
 		},
 	}
 
 	for _, testCase := range testCases {
-		testCase := testCase
-
 		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
 			names, err := testCase.service.GetNames()
 
 			if testCase.wantErr {
@@ -73,6 +75,7 @@ func TestWiFiServiceGetNames(t *testing.T) {
 }
 
 func TestWiFiServiceGetAddresses(t *testing.T) {
+	t.Parallel()
 	firstMAC := net.HardwareAddr{0x10, 0x20, 0x30, 0x40, 0x50, 0x60}
 	secondMAC := net.HardwareAddr{0xA0, 0xB0, 0xC0, 0xD0, 0xE0, 0xF0}
 
@@ -94,15 +97,14 @@ func TestWiFiServiceGetAddresses(t *testing.T) {
 		},
 		{
 			name:    "GetAddresses: interfaces error",
-			service: wifi.New(fakeWiFi{err: errors.New("boom")}),
+			service: wifi.New(fakeWiFi{err: errBoom}),
 			wantErr: true,
 		},
 	}
 
 	for _, testCase := range testCases {
-		testCase := testCase
-
 		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
 			addresses, err := testCase.service.GetAddresses()
 
 			if testCase.wantErr {
@@ -125,6 +127,7 @@ func TestWiFiServiceGetAddresses(t *testing.T) {
 }
 
 func TestWiFiServiceEmpty(t *testing.T) {
+	t.Parallel()
 	service := wifi.New(fakeWiFi{})
 
 	names, errNames := service.GetNames()

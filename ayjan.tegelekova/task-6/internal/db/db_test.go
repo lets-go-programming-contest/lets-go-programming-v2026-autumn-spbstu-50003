@@ -6,9 +6,10 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
-
 	"task-6/internal/db"
 )
+
+var errBoom = errors.New("boom")
 
 type tableCase struct {
 	name      string
@@ -19,6 +20,8 @@ type tableCase struct {
 }
 
 func TestDBService(t *testing.T) {
+	t.Parallel()
+
 	queryNames := "SELECT name FROM users"
 	queryUnique := "SELECT DISTINCT name FROM users"
 
@@ -43,7 +46,7 @@ func TestDBService(t *testing.T) {
 	}
 
 	returnError := func(sqlMock sqlmock.Sqlmock) {
-		sqlMock.ExpectQuery("SELECT").WillReturnError(errors.New("boom"))
+		sqlMock.ExpectQuery("SELECT").WillReturnError(errBoom)
 	}
 
 	returnIterationError := func(query string) func(sqlmock.Sqlmock) {
@@ -51,7 +54,7 @@ func TestDBService(t *testing.T) {
 			rows := sqlmock.NewRows([]string{"name"}).
 				AddRow("alice").
 				AddRow("bob").
-				RowError(1, errors.New("boom"))
+				RowError(1, errBoom)
 
 			sqlMock.ExpectQuery(query).WillReturnRows(rows)
 		}
@@ -109,9 +112,9 @@ func TestDBService(t *testing.T) {
 	}
 
 	for _, testCase := range testCases {
-		testCase := testCase
-
 		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
 			sqlDB, sqlMock, errOpen := sqlmock.New()
 			if errOpen != nil {
 				t.Fatalf("sqlmock: %v", errOpen)

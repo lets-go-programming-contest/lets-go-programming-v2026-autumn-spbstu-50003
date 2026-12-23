@@ -1,0 +1,87 @@
+[
+    {
+        "num_code": 980,
+        "char_code": "UAH",
+        "Value": 58.109
+    },
+    {
+        "num_code": 826,
+        "char_code": "GBP",
+        "Value": 43.8254
+    },
+    {
+        "num_code": 960,
+        "char_code": "XDR",
+        "Value": 38.4205
+    },
+    {
+        "num_code": 208,
+        "char_code": "DKK",
+        "Value": 36.101
+    },
+    {
+        "num_code": 578,
+        "char_code": "NOK",
+        "Value": 34.7853
+    },
+    {
+        "num_code": 840,
+        "char_code": "USD",
+        "Value": 30.9436
+    },
+    {
+        "num_code": 352,
+        "char_code": "ISK",
+        "Value": 30.7958
+    },
+    {
+        "num_code": 752,
+        "char_code": "SEK",
+        "Value": 29.5924
+    },
+    {
+        "num_code": 978,
+        "char_code": "EUR",
+        "Value": 26.8343
+    },
+    {
+        "num_code": 392,
+        "char_code": "JPY",
+        "Value": 23.1527
+    },
+    {
+        "num_code": 792,
+        "char_code": "TRL",
+        "Value": 22.2616
+    },
+    {
+        "num_code": 398,
+        "char_code": "KZT",
+        "Value": 20.3393
+    },
+    {
+        "num_code": 124,
+        "char_code": "CAD",
+        "Value": 19.324
+    },
+    {
+        "num_code": 974,
+        "char_code": "BYR",
+        "Value": 18.429
+    },
+    {
+        "num_code": 756,
+        "char_code": "CHF",
+        "Value": 18.1861
+    },
+    {
+        "num_code": 702,
+        "char_code": "SGD",
+        "Value": 16.8878
+    },
+    {
+        "num_code": 36,
+        "char_code": "AUD",
+        "Value": 16.0102
+    }
+]

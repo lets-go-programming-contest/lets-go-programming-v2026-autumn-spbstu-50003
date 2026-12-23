@@ -5,8 +5,9 @@ import (
 	"net"
 	"testing"
 
-	"github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
+
+	wifilib "github.com/mdlayher/wifi"
 
 	"github.com/egorova.darina/task-6/internal/wifi"
 )
@@ -14,11 +15,11 @@ import (
 var errInterfaces = errors.New("interfaces failed")
 
 type fakeWiFiHandle struct {
-	ifaces []*wifi.Interface
+	ifaces []*wifilib.Interface
 	err    error
 }
 
-func (h fakeWiFiHandle) Interfaces() ([]*wifi.Interface, error) {
+func (h fakeWiFiHandle) Interfaces() ([]*wifilib.Interface, error) {
 	return h.ifaces, h.err
 }
 
@@ -33,13 +34,13 @@ func TestGetAddresses(t *testing.T) {
 
 	testCases := []struct {
 		name   string
-		ifaces []*wifi.Interface
+		ifaces []*wifilib.Interface
 		err    error
 		want   []net.HardwareAddr
 	}{
 		{
 			name: "success",
-			ifaces: []*wifi.Interface{
+			ifaces: []*wifilib.Interface{
 				{Name: "wlan0", HardwareAddr: mac1},
 				{Name: "wlan1", HardwareAddr: mac2},
 			},
@@ -47,7 +48,7 @@ func TestGetAddresses(t *testing.T) {
 		},
 		{
 			name:   "no interfaces",
-			ifaces: []*wifi.Interface{},
+			ifaces: []*wifilib.Interface{},
 			want:   []net.HardwareAddr{},
 		},
 		{
@@ -82,13 +83,13 @@ func TestGetNames(t *testing.T) {
 
 	testCases := []struct {
 		name   string
-		ifaces []*wifi.Interface
+		ifaces []*wifilib.Interface
 		err    error
 		want   []string
 	}{
 		{
 			name: "success",
-			ifaces: []*wifi.Interface{
+			ifaces: []*wifilib.Interface{
 				{Name: "wlan0"},
 				{Name: "wlan1"},
 			},
@@ -96,7 +97,7 @@ func TestGetNames(t *testing.T) {
 		},
 		{
 			name:   "no interfaces",
-			ifaces: []*wifi.Interface{},
+			ifaces: []*wifilib.Interface{},
 			want:   []string{},
 		},
 		{

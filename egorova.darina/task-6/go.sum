@@ -1,5 +1,5 @@
-github.com/DATA-DOG/go-sqlmock v1.5.2 h1:OcvFkgmsl1mZibjAjaHm3L/6LiuBgo1P7oput1JIzIU=
-github.com/DATA-DOG/go-sqlmock v1.5.2/go.mod h1:88WAG/467+wMSfE6eAoBz2c+TSC10U3O+3INnZdpNU=
+github.com/DATA-DOG/go-sqlmock v1.5.2 h1:OcvFkGmslmlZibjAjaHm3L//6LiuBgolP7OputlJIzU=
+github.com/DATA-DOG/go-sqlmock v1.5.2/go.mod h1:88MAG/4G7SMwSE3CeA0ZKzrT5CiOU3OJ+JlNzwDqpNU=
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/josharian/native v1.1.0 h1:uuaP0hAbW7Y4l0ZRQ6C9zfb7Mg1mbFKry/xzDAfmtLA=

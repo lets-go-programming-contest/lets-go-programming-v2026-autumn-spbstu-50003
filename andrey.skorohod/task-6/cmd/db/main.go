@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 
 	dbPack "github.com/a-sik/task-6/internal/db"
@@ -15,13 +14,19 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	defer db.Close()
 
 	dbService := dbPack.New(db)
 
 	names, err := dbService.GetNames()
+	if err != nil {
+		log.Printf("Ошибка при получении имён: %v", err)
+
+		return
+	}
 
 	for _, name := range names {
-		fmt.Println(name)
+		log.Println(name)
 	}
 }

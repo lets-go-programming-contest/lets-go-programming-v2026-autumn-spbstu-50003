@@ -1,7 +1,9 @@
 package db_test
 
 import (
+	"database/sql"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -30,8 +32,6 @@ func testNames(t *testing.T, getNames func(db.DBService) ([]string, error), quer
 		names.AddRow(name)
 	}
 
-	queryErr := errors.New("database unavailable")
-	rowsErr := errors.New("row read interrupted")
 	tests := []struct {
 		name       string
 		rows       *sqlmock.Rows
@@ -51,8 +51,8 @@ func testNames(t *testing.T, getNames func(db.DBService) ([]string, error), quer
 		},
 		{
 			name:     "query error",
-			queryErr: queryErr,
-			wantErr:  queryErr,
+			queryErr: sql.ErrConnDone,
+			wantErr:  sql.ErrConnDone,
 		},
 		{
 			name:       "scan error discards earlier rows",
@@ -61,8 +61,8 @@ func testNames(t *testing.T, getNames func(db.DBService) ([]string, error), quer
 		},
 		{
 			name:    "iteration error discards earlier rows",
-			rows:    sqlmock.NewRows([]string{"name"}).AddRow("Anna").AddRow("Boris").RowError(1, rowsErr),
-			wantErr: rowsErr,
+			rows:    sqlmock.NewRows([]string{"name"}).AddRow("Anna").AddRow("Boris").RowError(1, io.ErrUnexpectedEOF),
+			wantErr: io.ErrUnexpectedEOF,
 		},
 	}
 
@@ -74,6 +74,7 @@ func testNames(t *testing.T, getNames func(db.DBService) ([]string, error), quer
 			if err != nil {
 				t.Fatalf("create SQL mock: %v", err)
 			}
+
 			t.Cleanup(func() {
 				_ = conn.Close()
 			})
@@ -87,6 +88,7 @@ func testNames(t *testing.T, getNames func(db.DBService) ([]string, error), quer
 
 			got, err := getNames(db.New(conn))
 			checkNames(t, got, err, tt.wantNames, tt.wantErr, tt.wantPrefix)
+
 			if err := mock.ExpectationsWereMet(); err != nil {
 				t.Errorf("unmet SQL expectations: %v", err)
 			}
@@ -105,9 +107,11 @@ func checkNames(t *testing.T, got []string, err error, want []string, wantErr er
 	case !errors.Is(err, wantErr):
 		t.Errorf("error = %v, want %v", err, wantErr)
 	}
+
 	if !slices.Equal(got, want) {
 		t.Errorf("names = %v, want %v", got, want)
 	}
+
 	if (wantErr != nil || wantPrefix != "") && got != nil {
 		t.Errorf("names = %v after an error, want nil", got)
 	}

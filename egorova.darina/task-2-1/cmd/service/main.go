@@ -3,35 +3,37 @@ package main
 import "fmt"
 
 func main() {
-	var n int
-	fmt.Scan(&n)
+	var departments int
+	_, _ = fmt.Scan(&departments)
 
-	for i := 0; i < n; i++ {
-		var k int
-		fmt.Scan(&k)
+	for range departments {
+		var employees int
+		_, _ = fmt.Scan(&employees)
 
-		lo, hi := 15, 30
-		for j := 0; j < k; j++ {
+		minTemp, maxTemp := 15, 30
+
+		for range employees {
 			var sign string
-			var t int
-			fmt.Scan(&sign, &t)
+			var temperature int
+			_, _ = fmt.Scan(&sign, &temperature)
 
 			if sign == ">=" {
-				if t > lo {
-					lo = t
+				if temperature > minTemp {
+					minTemp = temperature
 				}
-			} else { // "<="
-				if t < hi {
-					hi = t
+			} else {
+				if temperature < maxTemp {
+					maxTemp = temperature
 				}
 			}
 
-			if lo <= hi {
-				fmt.Print(lo, " ")
+			if minTemp <= maxTemp {
+				fmt.Print(minTemp, " ")
 			} else {
 				fmt.Print(-1, " ")
 			}
 		}
 	}
+
 	fmt.Println()
 }

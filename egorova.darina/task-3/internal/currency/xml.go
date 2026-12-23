@@ -3,6 +3,7 @@ package currency
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -14,6 +15,9 @@ import (
 )
 
 const windows1251 = "windows-1251"
+
+// ErrUnsupportedCharset возвращается, если XML объявил неожиданную кодировку.
+var ErrUnsupportedCharset = errors.New("unsupported charset")
 
 // valCurs соответствует корневому элементу <ValCurs> в XML ЦБ РФ.
 type valCurs struct {
@@ -85,7 +89,7 @@ func charsetReader(charset string, input io.Reader) (io.Reader, error) {
 		return charmap.Windows1251.NewDecoder().Reader(input), nil
 	}
 
-	return nil, fmt.Errorf("unsupported charset: %s", charset)
+	return nil, fmt.Errorf("charsetReader: %w", ErrUnsupportedCharset)
 }
 
 // parseValue превращает строку вида "43,8254" в float64.

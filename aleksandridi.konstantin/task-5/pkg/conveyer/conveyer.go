@@ -123,10 +123,14 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.started = true
 	c.mu.Unlock()
 
-	ctx, cancel := context.WithCancelCause(ctx)
-	defer cancel(nil)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
-	var workers sync.WaitGroup
+	var (
+		workers    sync.WaitGroup
+		firstError sync.Once
+		handlerErr error
+	)
 
 	for _, handler := range c.handlers {
 		workers.Add(1)
@@ -135,7 +139,10 @@ func (c *Conveyer) Run(ctx context.Context) error {
 			defer workers.Done()
 
 			if err := handler(ctx); err != nil {
-				cancel(err)
+				firstError.Do(func() {
+					handlerErr = err
+					cancel()
+				})
 			}
 		}()
 	}
@@ -152,7 +159,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	c.sendMu.Unlock()
 
-	return fmt.Errorf("conveyer stopped: %w", context.Cause(ctx))
+	return handlerErr
 }
 
 func (c *Conveyer) lookup(name string) (chan string, error) {

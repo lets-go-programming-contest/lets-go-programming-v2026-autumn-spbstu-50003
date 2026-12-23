@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 
@@ -61,7 +60,7 @@ func run() error {
 		return fmt.Errorf("process example: %w", err)
 	}
 
-	if runErr != nil && !errors.Is(runErr, context.Canceled) {
+	if runErr != nil {
 		return fmt.Errorf("run pipeline: %w", runErr)
 	}
 

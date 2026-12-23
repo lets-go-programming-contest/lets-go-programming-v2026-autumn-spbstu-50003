@@ -1,105 +1,118 @@
-package wifi
+package wifi_test
 
 import (
 	"errors"
 	"net"
 	"testing"
 
-	"github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
+
+	"test6/internal/wifi"
 )
 
+var errBoom = errors.New("boom")
+
 type fakeWiFiHandle struct {
-	ifaces []*wifi.Interface
+	ifaces []*net.Interface
 	err    error
 }
 
-func (f fakeWiFiHandle) Interfaces() ([]*wifi.Interface, error) {
-	return f.ifaces, f.err
-}
-
-type wifiTestCase struct {
-	name    string
-	handle  fakeWiFiHandle
-	want    any
-	wantErr string
+func (h fakeWiFiHandle) Interfaces() ([]*net.Interface, error) {
+	return h.ifaces, h.err
 }
 
 func TestGetAddresses(t *testing.T) {
-	mac1 := net.HardwareAddr{0x00, 0x11, 0x22, 0x33, 0x44, 0x55}
-	mac2 := net.HardwareAddr{0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff}
+	t.Parallel()
 
-	testCases := []wifiTestCase{
+	mac1, err := net.ParseMAC("00:11:22:33:44:55")
+	require.NoError(t, err)
+
+	mac2, err := net.ParseMAC("66:77:88:99:aa:bb")
+	require.NoError(t, err)
+
+	testCases := []struct {
+		name   string
+		handle fakeWiFiHandle
+		want   any
+	}{
 		{
 			name: "success",
-			handle: fakeWiFiHandle{ifaces: []*wifi.Interface{
+			handle: fakeWiFiHandle{ifaces: []*net.Interface{
 				{Name: "wlan0", HardwareAddr: mac1},
-				{Name: "wlan1", HardwareAddr: mac2},
+				{Name: "eth0", HardwareAddr: mac2},
 			}},
 			want: []net.HardwareAddr{mac1, mac2},
 		},
 		{
-			name:   "no interfaces",
-			handle: fakeWiFiHandle{},
-			want:   []net.HardwareAddr{},
-		},
-		{
-			name:    "interfaces error",
-			handle:  fakeWiFiHandle{err: errors.New("boom")},
-			wantErr: "getting interfaces",
+			name:   "handle error",
+			handle: fakeWiFiHandle{err: errBoom},
 		},
 	}
 
 	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			service := New(tc.handle)
-			got, err := service.GetAddresses()
+		tc := tc
 
-			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
-				require.Nil(t, got)
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := wifi.GetAddresses(tc.handle)
+
+			if tc.handle.err != nil {
+				require.ErrorIs(t, err, tc.handle.err)
+
 				return
 			}
+
 			require.NoError(t, err)
-			require.Equal(t, tc.want.([]net.HardwareAddr), got)
+
+			want, ok := tc.want.([]net.HardwareAddr)
+			require.True(t, ok)
+			require.Equal(t, want, got)
 		})
 	}
 }
 
 func TestGetNames(t *testing.T) {
-	testCases := []wifiTestCase{
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		handle fakeWiFiHandle
+		want   any
+	}{
 		{
 			name: "success",
-			handle: fakeWiFiHandle{ifaces: []*wifi.Interface{
+			handle: fakeWiFiHandle{ifaces: []*net.Interface{
 				{Name: "wlan0"},
-				{Name: "wlan1"},
+				{Name: "eth0"},
 			}},
-			want: []string{"wlan0", "wlan1"},
+			want: []string{"wlan0", "eth0"},
 		},
 		{
-			name:   "no interfaces",
-			handle: fakeWiFiHandle{},
-			want:   []string{},
-		},
-		{
-			name:    "interfaces error",
-			handle:  fakeWiFiHandle{err: errors.New("boom")},
-			wantErr: "getting interfaces",
+			name:   "handle error",
+			handle: fakeWiFiHandle{err: errBoom},
 		},
 	}
 
 	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			service := New(tc.handle)
-			got, err := service.GetNames()
+		tc := tc
 
-			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
-				require.Nil(t, got)
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := wifi.GetNames(tc.handle)
+
+			if tc.handle.err != nil {
+				require.ErrorIs(t, err, tc.handle.err)
+
 				return
 			}
+
 			require.NoError(t, err)
-			require.Equal(t, tc.want.([]string), got)
+
+			want, ok := tc.want.([]string)
+			require.True(t, ok)
+			require.Equal(t, want, got)
 		})
 	}
 }

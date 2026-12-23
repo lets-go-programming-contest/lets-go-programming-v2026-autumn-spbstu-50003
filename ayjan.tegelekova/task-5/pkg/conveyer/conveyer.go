@@ -42,18 +42,22 @@ func New(size int) *Conveyer {
 	}
 
 	return &Conveyer{
+		mu:       sync.RWMutex{},
 		size:     size,
 		channels: make(map[string]chan string),
+		workers:  nil,
+		started:  false,
+		stopOnce: sync.Once{},
 		stop:     make(chan struct{}),
 	}
 }
 
 // RegisterDecorator регистрирует обработчик «один вход — один выход».
 func (c *Conveyer) RegisterDecorator(
-	fn func(ctx context.Context, input, output chan string) error,
+	handler func(ctx context.Context, input, output chan string) error,
 	input, output string,
 ) {
-	if fn == nil {
+	if handler == nil {
 		return
 	}
 
@@ -64,21 +68,21 @@ func (c *Conveyer) RegisterDecorator(
 		return
 	}
 
-	in := ensureChannel(c.channels, input, c.size)
-	out := ensureChannel(c.channels, output, c.size)
+	inputChannel := ensureChannel(c.channels, input, c.size)
+	outputChannel := ensureChannel(c.channels, output, c.size)
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
-		return fn(ctx, in, out)
+		return handler(ctx, inputChannel, outputChannel)
 	})
 }
 
 // RegisterMultiplexer регистрирует обработчик «много входов — один выход».
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	handler func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
-	if fn == nil {
+	if handler == nil {
 		return
 	}
 
@@ -89,21 +93,21 @@ func (c *Conveyer) RegisterMultiplexer(
 		return
 	}
 
-	ins := ensureChannels(c.channels, inputs, c.size)
-	out := ensureChannel(c.channels, output, c.size)
+	inputChannels := ensureChannels(c.channels, inputs, c.size)
+	outputChannel := ensureChannel(c.channels, output, c.size)
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
-		return fn(ctx, ins, out)
+		return handler(ctx, inputChannels, outputChannel)
 	})
 }
 
 // RegisterSeparator регистрирует обработчик «один вход — много выходов».
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	handler func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
-	if fn == nil {
+	if handler == nil {
 		return
 	}
 
@@ -114,11 +118,11 @@ func (c *Conveyer) RegisterSeparator(
 		return
 	}
 
-	in := ensureChannel(c.channels, input, c.size)
-	outs := ensureChannels(c.channels, outputs, c.size)
+	inputChannel := ensureChannel(c.channels, input, c.size)
+	outputChannels := ensureChannels(c.channels, outputs, c.size)
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
-		return fn(ctx, in, outs)
+		return handler(ctx, inputChannel, outputChannels)
 	})
 }
 
@@ -129,13 +133,14 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.mu.Lock()
 	if c.started {
 		c.mu.Unlock()
+
 		return ErrAlreadyStarted
 	}
 
 	c.started = true
 
-	workers := make([]worker, len(c.workers))
-	copy(workers, c.workers)
+	workerList := make([]worker, len(c.workers))
+	copy(workerList, c.workers)
 	c.mu.Unlock()
 
 	runCtx, cancel := context.WithCancel(ctx)
@@ -143,15 +148,15 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	failed := make(chan error, 1)
 
-	var wg sync.WaitGroup
+	var waitGroup sync.WaitGroup
 
-	for _, w := range workers {
-		wg.Add(1)
+	for _, workerFn := range workerList {
+		waitGroup.Add(1)
 
-		go func(run worker) {
-			defer wg.Done()
+		go func(task worker) {
+			defer waitGroup.Done()
 
-			if err := run(runCtx); err != nil {
+			if err := task(runCtx); err != nil {
 				select {
 				case failed <- err:
 				default:
@@ -159,7 +164,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 				cancel()
 			}
-		}(w)
+		}(workerFn)
 	}
 
 	var runErr error
@@ -169,7 +174,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	case runErr = <-failed:
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
 	c.stopOnce.Do(func() { close(c.stop) })
 	c.closeChannels()
 
@@ -179,7 +184,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 // Send отправляет data в канал input.
 func (c *Conveyer) Send(input, data string) error {
 	c.mu.RLock()
-	ch, ok := c.channels[input]
+	channel, ok := c.channels[input]
 	c.mu.RUnlock()
 
 	if !ok {
@@ -189,13 +194,7 @@ func (c *Conveyer) Send(input, data string) error {
 	select {
 	case <-c.stop:
 		return ErrConveyerClosed
-	default:
-	}
-
-	select {
-	case <-c.stop:
-		return ErrConveyerClosed
-	case ch <- data:
+	case channel <- data:
 		return nil
 	}
 }
@@ -204,14 +203,14 @@ func (c *Conveyer) Send(input, data string) error {
 // и данных в нём больше нет — возвращает Undefined без ошибки.
 func (c *Conveyer) Recv(output string) (string, error) {
 	c.mu.RLock()
-	ch, ok := c.channels[output]
+	channel, ok := c.channels[output]
 	c.mu.RUnlock()
 
 	if !ok {
 		return "", ErrChanNotFound
 	}
 
-	value, open := <-ch
+	value, open := <-channel
 	if !open {
 		return Undefined, nil
 	}
@@ -223,7 +222,7 @@ func (c *Conveyer) closeChannels() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	for _, ch := range c.channels {
-		close(ch)
+	for _, channel := range c.channels {
+		close(channel)
 	}
 }

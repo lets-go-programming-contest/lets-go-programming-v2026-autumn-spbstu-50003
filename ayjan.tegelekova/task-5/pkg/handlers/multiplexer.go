@@ -18,36 +18,56 @@ func MultiplexerFunc(
 ) error {
 	var readers sync.WaitGroup
 
-	for _, in := range inputs {
+	for _, inputChannel := range inputs {
 		readers.Add(1)
 
 		go func(source chan string) {
 			defer readers.Done()
 
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case item, open := <-source:
-					if !open {
-						return
-					}
-
-					if strings.Contains(item, forbiddenByMultiplexer) {
-						continue
-					}
-
-					select {
-					case <-ctx.Done():
-						return
-					case output <- item:
-					}
-				}
-			}
-		}(in)
+			pumpChannel(ctx, source, output)
+		}(inputChannel)
 	}
 
 	readers.Wait()
 
 	return nil
+}
+
+func pumpChannel(
+	ctx context.Context,
+	source <-chan string,
+	destination chan<- string,
+) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
+		var (
+			item string
+			open bool
+		)
+
+		select {
+		case <-ctx.Done():
+			return
+		case item, open = <-source:
+		}
+
+		if !open {
+			return
+		}
+
+		if strings.Contains(item, forbiddenByMultiplexer) {
+			continue
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case destination <- item:
+		}
+	}
 }

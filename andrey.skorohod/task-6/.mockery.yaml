@@ -1,0 +1,12 @@
+with-expecter: false
+
+packages:
+  github.com/a-sik/task-6/internal/wifi:
+    config:
+      dir: "{{.InterfaceDir}}"
+      filename: "WiFiHandle_test.go"
+      mockname: "MockWiFi"
+      outpkg: "wifi_test"
+      inpackage: false
+    interfaces:
+      WiFiHandle: {}

@@ -8,7 +8,7 @@ import (
 	mdwifi "github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
 
-	"task-6/internal/wifi"
+	"olya.rizleytseva/task-6/internal/wifi"
 )
 
 var errMockWiFi = errors.New("wifi adapter error")

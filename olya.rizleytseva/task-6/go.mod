@@ -1,4 +1,4 @@
-module task-6
+module olya.rizleytseva/task-6
 
 go 1.22
 
